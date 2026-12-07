@@ -748,3 +748,298 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
 ### ステータス
 - 実装完了・ユーザー確認待ち（2026-09-14）
 ================================================================================
+
+## 変更 #15: トップページのデザイン刷新（ユーザー獲得のため）
+================================================================================
+### 発見日
+2026-12-07（ユーザー報告：トップページのデザインが弱くユーザーを獲得できない）
+
+### 症状・要望
+- トップページのデザインの訴求力が弱い。スキルシート作成ページと統一感のあるデザインで、
+  Awwwards / Webby / FWA 受賞水準を目指して刷新する。
+
+### 影響範囲
+- src/pages/HomePage.js / HomePage.css / components/layout/Header.* / Footer.* / MainLayout.*（トップ表示部分）
+
+### 現状調査（2026-12-07 本番スクリーンショットで確認）
+- ヒーローは写真＋白オーバーレイ＋左寄せテキスト。各セクションはストック写真と文章の交互配置で、
+  作成ページ（白カード・青ライン・フォームUI）との視覚的なつながりが弱い。
+- 「契約書（Coming Soon）」の行があり、制作中の印象を与える。
+
+### 方針（requirements.md §3。2026-12-07 決定）
+- 既存色トークンのみ使用（新色は事前承認）。文言は現行維持。「契約書」行は削除。
+- HTMLモック2案（自己採点付き）→ユーザー選択→本実装→Awwwards評価軸で全軸8.0以上まで改善。
+
+### 修正計画
+- progress.txt Phase 23（検証基盤）/ Phase 24（デザイン案）/ Phase 25（本実装・品質ループ）
+
+### ステータス
+- 未着手（要件定義完了 2026-12-07）
+================================================================================
+
+## 問題 #16: Google AdSense の審査に通らない
+================================================================================
+### 発見日
+2026-12-07（ユーザー報告：過去に何度も報告しているが改善されない）
+
+### 症状
+- AdSense のサイト審査が不承認となり、広告による収益化ができない。
+
+### 影響範囲
+- 公開構成（GitHub Pages の公開先）・public/index.html・ルーティング（App.js の HashRouter）・
+  MainLayout / AdPlaceholder・新設ページ（書き方・運営者情報・問い合わせ）・sitemap / robots / ads.txt
+
+### 調査（2026-12-07）
+1. AdSense の「サイト」登録はユーザー回答により jime0083.github.io（ルート）。
+   AdSense はドメイン／Public Suffix List 上のサブドメインのみ登録可で、パス（/engineer-paper/）は登録不可
+   （https://support.google.com/adsense/answer/12170421 ）。
+2. https://jime0083.github.io/ の中身は jime0083/jime0083.github.io リポジトリの index.html 1枚で、
+   本文は「エンジニア向けスキルシート作成ツールを公開しています。」＋リンク1つのみ。
+3. https://jime0083.github.io/ads.txt → 404（curl で確認）。
+4. アプリは HashRouter。配信HTMLは空の <div id="root"> のみ（h1/p が0件）。sitemap.xml は 404。
+5. 画面の大半が入力フォーム。トップに「Coming Soon」、全ページに中身の無い「広告」枠がある。
+   Google は「パブリッシャーのコンテンツがない画面・価値の低いコンテンツ・制作中の画面」への広告配信を認めていない
+   （https://support.google.com/publisherpolicies/answer/11112688 ）。
+6. 運営者情報・問い合わせページが無い（公式必須条件としては未確認）。
+
+### 原因（推定：前回の不承認理由のメッセージは未確認 → manual-work W6.2 で確認）
+- 審査対象であるルート jime0083.github.io が、内容の薄い案内ページだった（主因と推定）。
+- ads.txt がルートに無い。
+- アプリ本体も、Google が読める本文がほぼ無く、制作中に見える要素がある。
+
+### 修正計画（requirements.md §4。2026-12-07 決定）
+- Phase 26: 公開ページを中身入りHTMLで書き出す方式の検証
+- Phase 27: 公開ページ（/guide/ /about/ /contact/ /terms/ /privacy/）・導線・sitemap・HTML書き出し・広告枠非表示
+- Phase 28: アプリをルート jime0083.github.io へ移設・ads.txt・旧URL転送・本番確認（公開はユーザー承認後）
+- Phase 29: AdSense 再申請。不承認なら忍者AdMax を導入
+- ※ 審査通過は保証できない。通過可能性を高める対策である
+
+### ステータス
+- 未着手（要件定義完了 2026-12-07）
+================================================================================
+
+## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）
+================================================================================
+### 発見日
+2026-12-07（Phase 23.1 の実装担当が npm run build で検出）
+
+### 症状
+- npm run build で `src/components/pdf/SkillSheetTemplate.js Line 11:7 'PAGE_WIDTH' is assigned a value but never used (no-unused-vars)`
+- CLAUDE.md「npm run build の ESLint 警告ゼロ」を満たさない
+
+### 影響範囲
+- src/components/pdf/SkillSheetTemplate.js（PDF出力テンプレート）。動作への影響なし
+
+### 原因
+- ページ定数 `const PAGE_WIDTH = 794; // A4幅` が定義されているが、ファイル内で一度も参照されていない（grep で定義行のみ）
+
+### 修正計画
+- 未使用定数の削除のみ（PDF出力に影響しないことを確認）。タスクは progress.txt 23.3 として追加
+- ※ Phase 23 の範囲外の既存問題のため、着手前にユーザー確認を取る
+
+### 修正内容
+**修正日**: 2026-12-07
+
+**修正ファイル**:
+- src/components/pdf/SkillSheetTemplate.js（11行目の `const PAGE_WIDTH = 794;  // A4幅` を削除。
+  他の定数・処理は変更なし。grep で PAGE_WIDTH が定義行以外に参照されていないことを確認済み）
+
+**検証結果**:
+- npm run build → Compiled successfully.（ESLint警告ゼロ）
+- npm run e2e → 3 passed, 1 skipped（グリーン）
+- git diff は当該1行の削除のみ
+
+### ステータス
+- 解決済み（2026-12-07 レビューPASS）
+================================================================================
+
+## 問題 #18: CI=true npm test -- --watchAll=false が1件とも実行できず失敗する
+================================================================================
+### 発見日
+2026-12-07（Phase 23.2 の実装担当が既存 Jest テストの状態確認で検出）
+
+### 症状
+- `CI=true npm test -- --watchAll=false` 実行結果: Test Suites: 1 failed, 1 total /
+  Tests: 0 total（テストが1件も実行されずスイート読み込みの時点で失敗）
+- エラー: `src/App.test.js` → `Cannot find module 'react-router-dom' from 'src/App.js'`
+
+### 影響範囲
+- src/App.test.js（既存の唯一の Jest テストファイル。src配下に他のテストファイルは無し）
+- src/App.js（import元。コード自体に問題なし）
+- 依存関係: react-router-dom@7.13.1（package.json）/ jest@27.5.1（react-scripts@5.0.1 に内包）
+
+### 原因（根拠つき・環境要因）
+1. `npm pack react-router-dom@7.13.1` で実際に公開されているtarballの内容を確認したところ、
+   同パッケージの package.json の `"main": "./dist/main.js"` に対し、tarball内には
+   `dist/index.js` / `dist/index.mjs` のみで **dist/main.js が存在しない**
+   （npm registry 公開物自体の `main` フィールド不整合。手元の node_modules の破損ではないことを
+   tarball取得で確認済み）。
+2. react-router-dom@7.13.1 は ESM(`exports`フィールドの `import`/`module-sync`)中心の構成で、
+   CommonJS向けの `main` が存在しないファイルを指している。
+3. react-scripts@5.0.1 が内包する jest は 27.5.1 であり、Jest の `package.json#exports`
+   フィールド解釈対応は Jest 28 以降のため、Jest 27 は `exports` を見ずに `main`
+   (`./dist/main.js`)だけを見て解決しようとし、存在しないため `Cannot find module` となる。
+4. ビルド（webpack/react-scripts build）は `exports` フィールドを解釈するため本番ビルドは
+   影響を受けない（今回は検証対象外のため npm run build は実行していない。構成上の整合性からの推定）。
+→ アプリコード・テストコードの不具合ではなく、**react-router-dom 7.13.1 と
+   react-scripts 5.0.1 内包の Jest 27 系との互換性に起因する環境要因**。
+
+### 付随して確認した別論点（テストが古い）
+- 上記エラーが解消したとしても、src/App.test.js は Create React App の雛形テストが
+  そのまま残っており（`screen.getByText(/learn react/i)` を検証）、本アプリ（スキルシート
+  メーカー）の画面には存在しない文言のため、このままでは別の理由で失敗する。
+  アプリ実装に合わせて更新されていない「古いテスト」。
+
+### 修正計画（未着手）
+- Phase 1: react-router-dom のバージョン固定/変更方針を検討（例: Jest対応版への変更、または
+  moduleNameMapper 等のJest設定追加）をユーザーに確認の上、タスクとして progress.txt に切り出す
+- Phase 2: src/App.test.js の内容をアプリの実態に合わせて書き直す（タスクとして別途切り出す）
+- ※ 本タスク(23.2)の範囲では修正を行わない
+
+### 23.4 実施内容（2026-12-07・依存バージョン変更なし）
+
+**原因の深掘り（23.4着手時に追加確認）**:
+- react-router-dom@7.13.1 の dist/index.js は内部で `require("react-router/dom")` も行っている。
+  react-router パッケージの `"./dom"` サブパスは package.json の `exports` フィールドのみに定義されており
+  物理ファイル `node_modules/react-router/dom.js` 等は存在しない。Jest 27 系は `exports` を解釈しないため、
+  react-router-dom 本体を解決してもこの内部 require で改めて `Cannot find module 'react-router/dom'` になる
+  （react-router 本体 `require("react-router")` は `main` が `./dist/development/index.js` で実在するため問題なし）。
+- 上記2点を解決した後、別のエラー `ReferenceError: TextEncoder is not defined` が発生。
+  原因: react-router 7系の dist バンドルには `lib/server-runtime/crypto.ts` 由来のコード
+  （`var encoder = new TextEncoder();`）がモジュール評価時に無条件実行される形で同梱されており、
+  react-scripts 5 内包の jest-environment-jsdom（旧版）は `TextEncoder`/`TextDecoder` をグローバルに
+  用意しないため落ちる。react-router-dom を import する以上 react-router-dom を解決できるようにする
+  本タスクの範囲内（Jest環境でreact-router-domが実際に読み込める状態にする）と判断し、Node標準の
+  `util` モジュールから補う polyfill を setupTests.js に追加して解消。
+
+**修正ファイル**:
+1. package.json … `jest.moduleNameMapper` を追加（依存バージョンは変更なし）
+   - `^react-router-dom$` → `<rootDir>/node_modules/react-router-dom/dist/index.js`
+   - `^react-router/dom$` → `<rootDir>/node_modules/react-router/dist/development/dom-export.js`
+2. src/setupTests.js … `global.TextEncoder` / `global.TextDecoder` が未定義の場合のみ
+   Node標準 `util` の実装を補う polyfill を追加（react-router-dom解決に必要な最小限の対応）
+
+**検証結果**:
+- `CI=true npm test -- --watchAll=false` → `Cannot find module 'react-router-dom'` は解消。
+  現在は App.js が import する別パッケージ axios（下記・新規問題#19）で別エラーに変化しており、
+  「react-router-dom起因のモジュール解決エラーでは落ちない」状態になっていることを確認。
+- `npm run build` → Compiled successfully.（ESLint警告ゼロ、変化なし）
+- `npm run e2e` → 3 passed, 1 skipped（グリーン、変化なし）
+
+### 23.5 実施内容（2026-12-07・依存バージョン変更なし）
+
+**原因の深掘り（23.5着手時に追加確認）**:
+- 23.4b までの対応でモジュール解決エラーは解消済みだったが、src/App.test.js は CRA 雛形
+  （`screen.getByText(/learn react/i)`）のままで、本アプリには存在しない文言を検証していた
+  （付随論点として記載済みの「古いテスト」そのもの）。
+- render(<App />) 自体は問題#20（window.scrollTo 未実装）で別途失敗することが判明したため、
+  問題#20 の対応も本タスクに含めて実施した（詳細は問題#20 参照）。
+
+**修正ファイル**:
+1. src/App.test.js … CRA 雛形テストを、トップページの h1
+   「スキルシートの／面倒くさいから解放」（`<br>` で改行）が描画されることを検証するテストに
+   書き替え（`getByRole('heading', { level: 1, name: /^スキルシートの\s*面倒くさいから解放$/ })`）
+2. src/setupTests.js … 問題#20 対応（window.scrollTo のモック）に加え、render(<App />) 時に
+   新たに顕在化した window.matchMedia 未実装・IntersectionObserver 未実装（いずれも
+   src/components/common/Reveal.js が使用）のテスト環境専用モックを追加（詳細は下記）
+
+**検証結果（負のテスト確認含む）**:
+- `CI=true npm test -- --watchAll=false` → 1 passed（グリーン）
+- src/pages/HomePage.js の見出し文言を一時的に `面倒くさいから解放TEMP` に変更して再実行し、
+  テストが FAIL することを確認（文言検査が実効していることの確認）。確認後に元の文言へ復元し、
+  `git diff --stat src/pages/HomePage.js` が差分ゼロであることを確認
+- `npm run build` → Compiled successfully.（ESLint警告ゼロ）
+- `npm run e2e` → 3 passed, 1 skipped（グリーン、変化なし）
+
+### ステータス
+- 解決済み（2026-12-07 レビューPASS）
+================================================================================
+
+## 問題 #19: axios が ESM専用ビルド(main)を指しておりJestで読み込めない（問題#18 とは別原因・未着手）
+================================================================================
+### 発見日
+2026-12-07（Phase 23.4 の実装担当が検証中に発見。react-router-dom の解決後に新たに顕在化）
+
+### 症状
+- `CI=true npm test -- --watchAll=false` で、react-router-dom 関連のエラーが解消した後に
+  `SyntaxError: Cannot use import statement outside a module`（node_modules/axios/index.js）で
+  テストスイートが読み込み失敗する
+  （App.js → AddressPage.js → axios という import 経路。react-router-dom のモジュール解決とは無関係）
+
+### 原因（調査済み）
+axios の package.json は `"main": "./index.js"`（ESM。先頭に `import axios from './lib/axios.js'`）を指しており、
+CJS版 `./dist/node/axios.cjs` は `exports.require` 条件にのみ定義されている。react-router-dom(#18)と
+同じ「`exports` 非対応の Jest 27 が `main` のみを見て ESM ファイルを読みに行く」という構造的に同種の問題だが、
+react-router-dom の内部依存ではなく無関係な別パッケージであるため、問題#18の修正範囲（react-router-dom と
+その内部require分のみ moduleNameMapper 対応）には含めていない。
+
+### 影響範囲
+- src/pages/AddressPage.js 等、axios を import している画面（axiosの用途は要確認）
+- 23.5（App.test.js書き直し）がApp.js全体をレンダーする場合、このエラーが先に出て止まる見込み
+
+### 修正計画（progress.txt 23.4b）
+- axios のみ package.json の jest.moduleNameMapper で `./dist/node/axios.cjs`（CJS実体）を指すように対応する
+
+### 23.4b 実施内容（2026-12-07・依存バージョン変更なし）
+
+**修正ファイル**:
+1. package.json … `jest.moduleNameMapper` に `^axios$` → `<rootDir>/node_modules/axios/dist/node/axios.cjs` を追加
+   （既存の react-router-dom 系マッピングはそのまま維持。依存バージョンは変更なし）
+
+**検証結果**:
+- `CI=true npm test -- --watchAll=false` → axios の `SyntaxError: Cannot use import statement outside a module` は解消。
+  App.js → AddressPage.js → axios の import 経路を含め App 全体が正常にマウントされることを確認。
+  現在の唯一の失敗は `src/App.test.js` の CRA 雛形テスト（`screen.getByText(/learn react/i)` が見つからない）で、
+  これは 23.5（App.test.js を現行アプリに合わせて書き直す）の範囲であり、モジュール解決エラーではない。
+- `npm run build` → Compiled successfully.（ESLint警告ゼロ）
+- `npm run e2e` → 3 passed, 1 skipped（グリーン）
+
+### ステータス
+- 解決済み（2026-12-07 レビューPASS）
+================================================================================
+
+## 問題 #20: Jest で App を描画すると window.scrollTo 未実装エラーで失敗する
+================================================================================
+### 発見日
+2026-12-07（Phase 23.4b のレビュー担当が検出）
+
+### 症状
+- CI=true npm test で src/App.test.js の render(<App />) が AggregateError で失敗
+  （中身: Error: Not implemented: window.scrollTo）
+
+### 影響範囲
+- テスト環境のみ（src/components/common/ScrollToTop.js の useEffect 内 window.scrollTo(0, 0)）。本番ブラウザには影響なし
+
+### 原因
+- jsdom は window.scrollTo を実装していない。ScrollToTop が描画時に呼ぶため例外になる
+- 23.4b 実装担当の「App 全体が正常にマウントされる」という報告は不正確だった（レビューで判明）
+
+### 修正計画
+- progress.txt 23.5 に含める: src/setupTests.js でテスト環境のみ window.scrollTo を何もしない関数に置き換える（アプリコードは変更しない）
+
+### 23.5 実施内容（2026-12-07・アプリコード変更なし）
+
+**修正ファイル**:
+- src/setupTests.js … `window.scrollTo = jest.fn();` を追加（テスト環境のみ、ScrollToTop.js 等の
+  アプリコードは変更していない）
+
+**追加で判明した事象（同根の環境要因）**:
+- window.scrollTo を解消した後、render(<App />) を行うと src/components/common/Reveal.js
+  （ヒーロー見出し等で使用）が呼ぶ `window.matchMedia`（jsdom 未実装 → `is not a function`）、
+  続けて `new IntersectionObserver(...)`（jsdom 未実装 → `IntersectionObserver is not defined`）
+  でも同様に失敗することを確認した。これらも jsdom の未実装 API によるテスト環境限定の問題であり、
+  問題#20 と同種（本番ブラウザには影響なし）のため、同じ setupTests.js にテスト環境専用の
+  最小限モックを追加して解消した（アプリコードは変更していない）。
+  - window.matchMedia: `matches: false` を返す通常の関数（jest.fn() は使わない。react-scripts の
+    jest 設定が `resetMocks: true` のため、jest.fn().mockImplementation(...) は各テスト前に
+    実装がリセットされ `undefined` を返すようになってしまうことを実測で確認したため）
+  - IntersectionObserver: `observe`/`unobserve`/`disconnect` が何もしないクラスをグローバルに定義
+
+**検証結果**:
+- `CI=true npm test -- --watchAll=false` → 1 passed（window.scrollTo 未実装エラーは解消）
+- `npm run build` → Compiled successfully.（ESLint警告ゼロ）
+- `npm run e2e` → 3 passed, 1 skipped（グリーン）
+
+### ステータス
+- 解決済み（2026-12-07 レビューPASS）
+================================================================================

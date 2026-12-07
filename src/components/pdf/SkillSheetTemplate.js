@@ -8,7 +8,6 @@ import './SkillSheetTemplate.css';
  */
 
 // ページ定数（ピクセル単位）
-const PAGE_WIDTH = 794;  // A4幅
 const PAGE_HEIGHT = 1123; // A4高さ
 const PADDING = 30;
 const CONTENT_HEIGHT = PAGE_HEIGHT - PADDING * 2; // 1063px

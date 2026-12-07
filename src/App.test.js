@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('トップページの見出しが表示される', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  const heading = screen.getByRole('heading', {
+    level: 1,
+    name: /^スキルシートの\s*面倒くさいから解放$/,
+  });
+  expect(heading).toBeInTheDocument();
 });
