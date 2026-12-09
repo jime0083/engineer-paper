@@ -82,6 +82,31 @@
 }
 
 /* --------------------------------------------------------------------------
+   ファイル読み込み前の確認ダイアログ（Modal コンポーネントの内容部分）
+   -------------------------------------------------------------------------- */
+.home-load-confirm-text {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-gray-900);
+  margin: 0;
+}
+
+.home-load-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+@media (max-width: 480px) {
+  .home-load-confirm-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
+/* --------------------------------------------------------------------------
    見出しの青い太下線（モックA共通の視覚シグネチャ）
    左から右に伸びるアニメーション付き。reduced-motion では常に表示のみ
    -------------------------------------------------------------------------- */

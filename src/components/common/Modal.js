@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import './Modal.css';
 
 /**
@@ -14,6 +14,9 @@ function Modal({
   closeOnOverlayClick = true,
   className = '',
 }) {
+  const modalRef = useRef(null);
+  const previousFocusRef = useRef(null);
+
   const handleKeyDown = useCallback(
     (event) => {
       if (event.key === 'Escape' && onClose) {
@@ -27,11 +30,19 @@ function Modal({
     if (isOpen) {
       document.addEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'hidden';
+
+      // 開いた時点でフォーカスされていた要素を保持し、ダイアログ内へフォーカスを移す
+      previousFocusRef.current = document.activeElement;
+      modalRef.current?.focus();
     }
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+
+      if (isOpen && previousFocusRef.current instanceof HTMLElement) {
+        previousFocusRef.current.focus();
+      }
     };
   }, [isOpen, handleKeyDown]);
 
@@ -53,7 +64,7 @@ function Modal({
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
     >
-      <div className={`modal ${className}`}>
+      <div className={`modal ${className}`} ref={modalRef} tabIndex={-1}>
         {(title || showCloseButton) && (
           <div className="modal-header">
             {title && (

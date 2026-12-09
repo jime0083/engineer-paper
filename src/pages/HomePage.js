@@ -4,7 +4,13 @@ import { useFormContext } from '../context/FormContext';
 import { readJsonFile, validateLoadedData, migrateData } from '../utils/fileHandler';
 import Alert from '../components/common/Alert';
 import Reveal from '../components/common/Reveal';
+import Modal from '../components/common/Modal';
 import './HomePage.css';
+
+const LOAD_CONFIRM_TEXT =
+  '当サービスで保存したファイル（.json）のみ読み込んでください。' +
+  '当サービス以外で作成・編集したファイルを読み込んだことで生じた問題について' +
+  ' 運営者は一切の責任を負いません。';
 
 /**
  * トップページ（モックA「書類エディトリアル」を移植）
@@ -25,6 +31,7 @@ function HomePage() {
   const fileInputRef = useRef(null);
   const cardStackRef = useRef(null);
   const [error, setError] = useState(null);
+  const [isLoadConfirmOpen, setIsLoadConfirmOpen] = useState(false);
 
   // ヒーロー右側の入力カード（装飾）にカーソル視差（傾き）を付ける。
   // マウス操作（pointer: fine）かつ prefers-reduced-motion が無効のときのみ有効にする。
@@ -70,6 +77,17 @@ function HomePage() {
   };
 
   const handleLoadSkillSheet = () => {
+    setIsLoadConfirmOpen(true);
+  };
+
+  const handleCloseLoadConfirm = () => {
+    setIsLoadConfirmOpen(false);
+  };
+
+  // ユーザー操作（クリック）の流れの中で同期的に input.click() を呼ぶ必要があるため、
+  // setIsLoadConfirmOpen の後に await/setTimeout を挟まない
+  const handleConfirmLoad = () => {
+    setIsLoadConfirmOpen(false);
     fileInputRef.current?.click();
   };
 
@@ -494,6 +512,32 @@ function HomePage() {
         accept=".json"
         style={{ display: 'none' }}
       />
+
+      <Modal
+        isOpen={isLoadConfirmOpen}
+        onClose={handleCloseLoadConfirm}
+        title="ファイル読み込み"
+        showCloseButton={false}
+        className="home-load-confirm"
+      >
+        <p className="home-load-confirm-text">{LOAD_CONFIRM_TEXT}</p>
+        <div className="home-load-confirm-actions">
+          <button
+            type="button"
+            className="home-btn home-btn--ghost home-btn--sm"
+            onClick={handleCloseLoadConfirm}
+          >
+            キャンセル
+          </button>
+          <button
+            type="button"
+            className="home-btn home-btn--primary home-btn--sm"
+            onClick={handleConfirmLoad}
+          >
+            同意してファイルを選ぶ
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

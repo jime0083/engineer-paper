@@ -98,6 +98,17 @@
   overflow-y: auto;
 }
 
+/* 動きを減らす設定時は開閉の演出（フェード・スライド）を止める */
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay {
+    animation: none;
+  }
+
+  .modal {
+    animation: none;
+  }
+}
+
 /* レスポンシブ対応 */
 @media (max-width: 480px) {
   .modal {
