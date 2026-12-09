@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モックB: ブループリント・リビール(スキルシートメーカー トップページ案)</title>
+<style>
+/* ==========================================================================
+   モックB: 「ブループリント・リビール (Blueprint Reveal)」
+   - スクロールに応じて「実際にスキルシートが出来上がっていく」様子を
+     右側の固定プレビューに反映させる、独自性・記憶性優先の方向性
+   - 色・フォントは src/styles/variables.css の値をそのまま再定義(新トークン無し)
+   - 外部リソース(CDN/Webフォント/画像URL)は読み込まない
+   ========================================================================== */
+
+:root {
+  /* ---- カラー(variables.css と同値のみ再定義) ---- */
+  --color-primary: #0007F5;
+  --color-primary-light: #3339F7;
+  --color-primary-dark: #0005C4;
+  --color-secondary: #e85a7e;
+  --color-secondary-light: #f07a98;
+  --color-secondary-dark: #c94a6a;
+  --color-accent: #f5a623;
+  --color-accent-light: #ffc04d;
+  --color-accent-dark: #d98f1a;
+
+  --color-white: #ffffff;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #eeeeee;
+  --color-gray-300: #e0e0e0;
+  --color-gray-400: #bdbdbd;
+  --color-gray-500: #9e9e9e;
+  --color-gray-600: #757575;
+  --color-gray-700: #616161;
+  --color-gray-800: #424242;
+  --color-gray-900: #212121;
+  --color-black: #000000;
+
+  --color-text-primary: #333333;
+  --color-text-secondary: #666666;
+  --color-text-disabled: #999999;
+  --color-text-link: #e85a7e;
+
+  --color-bg-primary: #F7F8FF;
+  --color-bg-secondary: #F7F8FF;
+  --color-bg-card: #F7F8FF;
+
+  --color-border: #e0e0e0;
+  --color-border-light: #eeeeee;
+  --color-border-focus: #0007F5;
+  --color-border-error: #f44336;
+
+  /* ---- フォント(CLAUDE.md フォントルール準拠。Webフォント不使用) ---- */
+  --font-family-base: 游明朝, YuMincho, 'ヒラギノ明朝 ProN W3',
+    'Hiragino Mincho ProN', HG明朝E, 'ＭＳ Ｐ明朝', 'ＭＳ 明朝', serif;
+  --font-family-mono: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.25;
+  --line-height-base: 1.5;
+  --line-height-relaxed: 1.75;
+
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+  --spacing-3xl: 4rem;
+
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-full: 9999px;
+
+  --border-width: 1px;
+  --border-width-thick: 2px;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+  --transition-fast: 150ms ease;
+  --transition-base: 300ms ease;
+  --transition-slow: 500ms ease;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+body {
+  font-family: var(--font-family-base);
+  color: var(--color-gray-900);
+  background-color: var(--color-bg-card);
+  line-height: var(--line-height-base);
+}
+
+button {
+  font-family: var(--font-family-base);
+}
+
+a {
+  color: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   承認待ち要素の視覚マーカー(新規文言・未確定UI文字)
+   - 色や文言は変えず、点線下線＋わずかな透過で「仮」であることを示す
+   - 報告書で一覧化する。本実装着手前にユーザー承認が必要
+   -------------------------------------------------------------------------- */
+.mb-pending {
+  border-bottom: 1px dashed var(--color-gray-400);
+  opacity: 0.85;
+}
+
+/* --------------------------------------------------------------------------
+   共通パーツ
+   -------------------------------------------------------------------------- */
+.mb-eyebrow {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.12em;
+  color: var(--color-gray-500);
+  margin: 0 0 var(--spacing-md);
+}
+
+.mb-section-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+}
+
+.mb-section-title {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-gray-900);
+  margin: 0 0 var(--spacing-2xl);
+}
+
+.mb-btn {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--border-radius-sm);
+  padding: 14px 28px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.mb-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.mb-btn--primary {
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+}
+
+.mb-btn--primary:hover { background-color: var(--color-primary-dark); border-color: var(--color-primary-dark); }
+
+.mb-btn--ghost {
+  color: var(--color-gray-900);
+  background-color: transparent;
+  border: var(--border-width) solid var(--color-gray-400);
+}
+
+.mb-btn--ghost:hover { border-color: var(--color-gray-900); }
+
+.mb-btn--ghost-invert {
+  color: var(--color-white);
+  background-color: transparent;
+  border: var(--border-width) solid var(--color-white);
+}
+
+.mb-btn--ghost-invert:hover { background-color: var(--color-white); color: var(--color-gray-900); }
+.mb-btn--ghost-invert:focus-visible { outline-color: var(--color-white); }
+
+.mb-btn--sm { font-size: var(--font-size-sm); padding: 9px 18px; }
+
+.mb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+/* --------------------------------------------------------------------------
+   ヘッダー(既存 Header.css を踏襲:ロゴ＋作成ボタンのみの最小構成)
+   -------------------------------------------------------------------------- */
+.mb-header {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.mb-header-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.mb-header-logo {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  letter-spacing: 0.02em;
+}
+
+.mb-header-btn {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--border-radius-sm);
+  padding: 10px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mb-header-btn:hover { background-color: var(--color-primary-dark); border-color: var(--color-primary-dark); }
+.mb-header-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* --------------------------------------------------------------------------
+   ヒーロー × 選ばれる理由:2カラム・スクロール連動プレビュー
+   -------------------------------------------------------------------------- */
+.mb-split-zone {
+  position: relative;
+  padding: var(--spacing-3xl) 0;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+  /* ブループリント風の極薄グリッド(既存トークンのみ・低コントラスト) */
+  background-image:
+    linear-gradient(to right, var(--color-gray-200) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-gray-200) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+}
+
+.mb-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: var(--spacing-3xl);
+  /* align-items は既定の stretch のままにする。右カラム自体の高さを
+     左カラム(本文)と同じ丈まで引き伸ばさないと、position:sticky が
+     途中で効かなくなり「本文をスクロールする間ずっと留まる」が成立しない */
+}
+
+.mb-split-text {
+  min-width: 0;
+}
+
+/* ヒーロー本文 */
+.mb-hero-copy {
+  max-width: 640px;
+  padding-bottom: var(--spacing-3xl);
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+  margin-bottom: var(--spacing-3xl);
+}
+
+.mb-hero-title {
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: var(--color-gray-900);
+  margin: 0 0 var(--spacing-lg);
+}
+
+.mb-hero-lead {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--spacing-lg);
+  max-width: 34em;
+}
+
+.mb-hero-actions { margin-bottom: 0; }
+
+/* スクロールを促す装飾シェブロン(文言追加なし。aria-hiddenで読み上げ対象外) */
+.mb-scroll-cue {
+  margin-top: var(--spacing-xl);
+  display: flex;
+}
+
+.mb-scroll-cue svg { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mb-scroll-cue svg { animation: mbCueBob 1.8s ease-in-out infinite; }
+}
+
+@keyframes mbCueBob {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+
+/* 読み込み時の簡素なリビール(スタガー) */
+.mb-reveal-init {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mb-reveal-init {
+    /* animation-shorthand は duration に1値しか置けないため、--transition-slow
+       (500ms ease の複合値)をそのまま var() で渡すと解析不能になり無効化される。
+       --transition-slow の duration 成分(500ms)のみをリテラルで指定する */
+    animation: mbRevealIn 500ms var(--ease-out-expo) forwards;
+  }
+  .mb-reveal-init:nth-of-type(1) { animation-delay: 0ms; }
+  .mb-reveal-init:nth-of-type(2) { animation-delay: 100ms; }
+  .mb-reveal-init:nth-of-type(3) { animation-delay: 200ms; }
+  .mb-reveal-init:nth-of-type(4) { animation-delay: 300ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-reveal-init { opacity: 1; transform: none; }
+}
+
+@keyframes mbRevealIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 選ばれる理由:各特徴ブロック(スクロール連動のハイライト起点)
+   2026-12-09 ラウンド3修正: 以前は非アクティブ時に `opacity: 0.45` でブロック全体
+   (見出し・本文含む)を薄くしていたが、--color-text-secondary(#666666)や
+   --color-gray-900(#212121) にこの不透明度を乗算すると実効色が #bababa 前後まで
+   薄まり、本文がほぼ読めなくなっていた。強調の差は「不透明度」ではなく
+   「左の縁取り(アクセントバー)＋見出し/本文の色の濃淡」で表現し、非アクティブ時も
+   本文は --color-text-secondary 以上、見出しは --color-gray-700 以上の濃さを保つ */
+.mb-feature-block {
+  position: relative;
+  padding: var(--spacing-2xl) 0 var(--spacing-2xl) var(--spacing-lg);
+  border-top: var(--border-width) solid var(--color-gray-200);
+  border-left: 3px solid transparent;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: border-left-color var(--transition-base);
+}
+
+.mb-feature-block:last-child { border-bottom: var(--border-width) solid var(--color-gray-200); }
+
+/* アクティブ(いま読んでいる特徴)だけ左に青いアクセントバーを立てる。
+   border-left は常に3px分の幅を確保しているため切替時にレイアウトは動かない */
+.mb-feature-block[data-active="true"] { border-left-color: var(--color-primary); }
+
+.mb-feature-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  /* 非アクティブ時の既定色。--color-gray-700(#616161)より濃く、十分に読める濃さ */
+  color: var(--color-gray-800);
+  margin: 0 0 var(--spacing-md);
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  transition: color var(--transition-base);
+}
+
+.mb-feature-block[data-active="true"] .mb-feature-title {
+  color: var(--color-gray-900);
+}
+
+.mb-feature-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--border-radius-full);
+  background-color: var(--color-gray-300);
+  flex-shrink: 0;
+  transition: background-color var(--transition-base);
+}
+
+.mb-feature-block[data-active="true"] .mb-feature-mark {
+  background-color: var(--color-primary);
+}
+
+.mb-feature-text {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  /* 非アクティブ時の既定色。--color-text-secondary(#666666)そのもので
+     「十分に読める濃さ」の下限ちょうどを満たす */
+  color: var(--color-text-secondary);
+  margin: 0;
+  white-space: pre-line;
+  transition: color var(--transition-base);
+}
+
+.mb-feature-block[data-active="true"] .mb-feature-text {
+  /* アクティブ時は --color-text-primary(#333333) まで濃くし、濃淡の差で強調する */
+  color: var(--color-text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   右カラム:sticky プレビュー(PDFビューア風チェロム)
+   幅は列の約440〜520pxを満たす480pxを基準にし、背後にもう1枚分の
+   奥行き(mb-preview-depth)を添えて「紙が実在する」構図にする
+   -------------------------------------------------------------------------- */
+.mb-split-preview { min-width: 0; }
+
+.mb-preview-sticky {
+  position: sticky;
+  top: 96px;
+}
+
+.mb-preview-stage {
+  position: relative;
+}
+
+.mb-preview-depth {
+  position: absolute;
+  inset: 14px -10px -10px 14px;
+  background-color: var(--color-gray-100);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  transform: rotate(1.6deg);
+  z-index: 0;
+}
+
+.mb-preview-shell {
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  transition: transform var(--transition-slow) var(--ease-out-expo), box-shadow var(--transition-slow);
+}
+
+.mb-preview-shell[data-highlight="free"] {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-lg), 0 0 0 3px var(--color-primary);
+}
+
+/* 「無料・営業無し」は書類の特定ブロックではなく書類全体の性質のため、
+   他の2特徴(部分ブロックの縁取り)とは異なり、面全体を薄く染めて区別する */
+.mb-preview-sheet {
+  transition: background-color var(--transition-slow);
+}
+
+.mb-preview-shell[data-highlight="free"] .mb-preview-sheet {
+  background-color: rgba(0, 7, 245, 0.1);
+}
+
+.mb-preview-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-gray-50);
+  border-bottom: var(--border-width) solid var(--color-border-light);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-600);
+  transition: background-color var(--transition-base);
+}
+
+.mb-preview-shell[data-highlight="free"] .mb-preview-chrome {
+  background-color: var(--color-bg-card);
+}
+
+.mb-chrome-name { font-weight: var(--font-weight-bold); color: var(--color-gray-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-chrome-meta { display: flex; gap: var(--spacing-sm); flex-shrink: 0; }
+
+.mb-preview-sheet {
+  padding: var(--spacing-xl);
+}
+
+.mb-sheet-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: var(--border-width-thick) solid var(--color-primary);
+  padding-bottom: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+
+.mb-sheet-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+.mb-sheet-date { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-gray-500); }
+
+.mb-sheet-block {
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--border-radius-md);
+  transition: border-color var(--transition-base), background-color var(--transition-base);
+}
+
+.mb-sheet-block:last-child { margin-bottom: 0; }
+
+.mb-sheet-block-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-500);
+  margin: 0 0 var(--spacing-sm);
+}
+
+.mb-field-row { display: flex; gap: var(--spacing-sm); }
+
+.mb-field-mock {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+
+.mb-field-mock--muted { color: var(--color-text-disabled); }
+
+/* 書類フォーマット:初期は淡色(未確定)、スクロールで選ばれる理由の「全形式で保存」が
+   アクティブになると彩色される(組み上がっていく体験の核) */
+.mb-sheet-block--formats {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.mb-badge {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  border-radius: var(--border-radius-sm);
+  padding: 6px 12px;
+  filter: grayscale(1);
+  opacity: 0.5;
+  transition: filter var(--transition-slow), opacity var(--transition-slow), transform var(--transition-base);
+}
+
+.mb-sheet-block--formats[data-highlight-target="true"] .mb-badge {
+  filter: none;
+  opacity: 1;
+}
+
+.mb-badge--pdf { background-color: var(--color-secondary); }
+.mb-badge--word { background-color: #2B579A; }
+.mb-badge--excel { background-color: #217346; }
+
+/* 彩色される瞬間に一度だけ跳ねる(JSで短時間クラス付与。reduced-motionでは無効) */
+@media (prefers-reduced-motion: no-preference) {
+  .mb-pop .mb-badge { animation: mbPop 500ms var(--ease-out-expo); }
+}
+
+@keyframes mbPop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* 職務経歴:実際の▲▼並び替えUIを再現。初期は淡色、アクティブ時に彩色＋順序が入れ替わる */
+.mb-reorder-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.mb-sheet-card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  background-color: var(--color-gray-50);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition: filter var(--transition-slow), opacity var(--transition-slow),
+    transform var(--transition-slow) var(--ease-out-expo), border-color var(--transition-slow),
+    background-color var(--transition-slow);
+}
+
+.mb-sheet-block[data-highlight-target="true"] .mb-sheet-card {
+  filter: none;
+  opacity: 1;
+  border-color: var(--color-primary);
+  background-color: rgba(74, 159, 110, 0.1);
+}
+
+.mb-reorder-stack.is-swapped .mb-sheet-card:first-child {
+  transform: translateY(var(--swap-distance, 38px));
+}
+
+.mb-reorder-stack.is-swapped .mb-sheet-card:last-child {
+  transform: translateY(calc(-1 * var(--swap-distance, 38px)));
+}
+
+.mb-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 16px;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  font-size: 9px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mb-card-number {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--border-radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mb-card-name { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+/* --------------------------------------------------------------------------
+   作成できる書類(罫線1行ではなく製品パネル。契約書行は無し)
+   -------------------------------------------------------------------------- */
+.mb-docs { padding: var(--spacing-3xl) 0; border-bottom: var(--border-width) solid var(--color-gray-200); }
+
+.mb-doc-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: var(--spacing-2xl);
+  align-items: center;
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--spacing-2xl);
+}
+
+.mb-doc-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-xs); }
+.mb-doc-text { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0; }
+.mb-doc-actions { display: flex; gap: var(--spacing-sm); flex-wrap: wrap; margin-top: var(--spacing-lg); }
+.mb-doc-formats {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+}
+/* パネル内のバッジは常に彩色(出来上がった状態を見せる) */
+.mb-doc-formats .mb-badge { filter: none; opacity: 1; }
+
+.mb-doc-panel-visual {
+  position: relative;
+  min-width: 0;
+}
+
+.mb-doc-depth {
+  position: absolute;
+  inset: 12px -8px -8px 12px;
+  background-color: var(--color-gray-100);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  transform: rotate(2deg);
+  z-index: 0;
+}
+
+.mb-doc-panel-visual .mb-preview-shell {
+  transform: rotate(-1.4deg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 製品パネル側の静止プレビューは常に「出来上がった」彩色済みの状態で表示する */
+.mb-preview-shell--static .mb-badge,
+.mb-preview-shell--static .mb-sheet-card {
+  filter: none;
+  opacity: 1;
+}
+
+.mb-preview-shell--static .mb-sheet-card {
+  border-color: var(--color-primary);
+  background-color: rgba(74, 159, 110, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   下部CTA:全幅ダーク×大見出しの締めくくり専用セクション
+   -------------------------------------------------------------------------- */
+.mb-cta {
+  position: relative;
+  background-color: var(--color-gray-900);
+  padding: var(--spacing-3xl) 0 calc(var(--spacing-3xl) + var(--spacing-md));
+}
+
+.mb-cta::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary), var(--color-primary));
+}
+
+.mb-cta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xl);
+  text-align: center;
+}
+
+.mb-cta .mb-eyebrow { color: var(--color-gray-400); margin: 0 0 var(--spacing-md); }
+
+.mb-cta-title {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--color-white);
+  max-width: 760px;
+  margin: 0;
+}
+
+.mb-cta-actions { margin-bottom: 0; justify-content: center; }
+
+/* --------------------------------------------------------------------------
+   フッター(2段構成:新設ページ導線＋既存の利用規約／プライバシー)
+   -------------------------------------------------------------------------- */
+.mb-footer {
+  position: relative;
+  background-color: var(--color-bg-card);
+  border-top: var(--border-width) solid var(--color-border);
+  padding: var(--spacing-lg) 0;
+}
+
+.mb-footer::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary), var(--color-primary));
+}
+
+.mb-footer-inner {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.mb-footer-row { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; justify-content: center; }
+
+.mb-footer-link {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mb-footer-link:hover { color: var(--color-text-link); text-decoration: underline; }
+.mb-footer-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.mb-footer-separator { color: var(--color-text-disabled); font-size: var(--font-size-sm); }
+.mb-footer-copyright { color: var(--color-text-disabled); font-size: var(--font-size-xs); margin: var(--spacing-xs) 0 0; }
+
+/* --------------------------------------------------------------------------
+   スクロール後に現れる固定下部ナビ(StepIndicatorの固定手法を下部へ転用)
+   フッターが画面に入ったら重複するため隠す
+   -------------------------------------------------------------------------- */
+.mb-fixed-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 250;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-top: var(--border-width) solid var(--color-gray-200);
+  box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.05);
+  transform: translateY(100%);
+  transition: transform var(--transition-base) var(--ease-out-expo);
+}
+
+.mb-fixed-nav[data-visible="true"] { transform: translateY(0); }
+
+.mb-fixed-nav-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mb-fixed-nav-logo {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mb-fixed-nav-links {
+  display: flex;
+  gap: var(--spacing-md);
+  white-space: nowrap;
+}
+
+.mb-fixed-nav-link {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.mb-fixed-nav-link:hover { color: var(--color-text-link); }
+.mb-fixed-nav-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* --------------------------------------------------------------------------
+   レスポンシブ
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .mb-split { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: var(--spacing-2xl); }
+  .mb-doc-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); }
+}
+
+@media (max-width: 480px) {
+  /* ロゴの可視テキストが本物(アイコンのみ)より横幅を要求するため、
+     小幅ではロゴを縮小してCTAボタンとの詰まりを避ける */
+  .mb-header-inner { gap: var(--spacing-sm); }
+  .mb-header-logo { font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mb-header-btn { padding: 9px 14px; font-size: var(--font-size-xs); }
+}
+
+@media (max-width: 720px) {
+  /* sticky プレビューを解除し通常の縦積みへ */
+  .mb-split { grid-template-columns: minmax(0, 1fr); }
+  .mb-preview-sticky { position: static; margin-top: var(--spacing-2xl); }
+  .mb-split-preview { margin-top: 0; }
+  .mb-preview-stage { max-width: 460px; margin: 0 auto; }
+
+  .mb-split-zone { padding: var(--spacing-2xl) 0; background-size: 32px 32px; }
+  .mb-hero-copy { padding-bottom: var(--spacing-2xl); margin-bottom: var(--spacing-2xl); }
+  /* 2026-12-09 ラウンド3: 全体を薄くする opacity 指定は廃止済み(左のアクセントバー＋
+     色の濃淡のみで強調するため)。padding-left は維持し、アクセントバーの分の余白を保つ */
+  .mb-feature-block { min-height: 0; padding: var(--spacing-xl) 0 var(--spacing-xl) var(--spacing-md); }
+
+  .mb-doc-panel { grid-template-columns: minmax(0, 1fr); padding: var(--spacing-xl); }
+  .mb-doc-panel-visual { max-width: 400px; margin: 0 auto; }
+
+  .mb-cta-row { gap: var(--spacing-lg); }
+
+  .mb-docs, .mb-cta { padding-top: var(--spacing-2xl); padding-bottom: var(--spacing-2xl); }
+
+  .mb-actions .mb-btn { width: 100%; }
+
+  .mb-fixed-nav-inner { padding: var(--spacing-sm) var(--spacing-md); gap: var(--spacing-md); }
+  .mb-fixed-nav-logo { font-size: var(--font-size-xs); }
+  .mb-fixed-nav-link { font-size: var(--font-size-xs); }
+}
+
+/* --------------------------------------------------------------------------
+   アクセシビリティ: アニメーション抑制
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .mb-feature-block,
+  .mb-feature-title,
+  .mb-feature-text,
+  .mb-feature-mark,
+  .mb-preview-chrome,
+  .mb-preview-shell,
+  .mb-preview-sheet,
+  .mb-sheet-block,
+  .mb-badge,
+  .mb-sheet-card,
+  .mb-fixed-nav {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ヘッダー(既存 Header.css を踏襲。トップのみ表示) ===== -->
+<header class="mb-header">
+  <div class="mb-header-inner">
+    <span class="mb-header-logo">スキルシートメーカー</span>
+    <button type="button" class="mb-header-btn">スキルシート作成</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== ヒーロー × 選ばれる理由(2カラム・スクロール連動プレビュー) ===== -->
+  <section class="mb-split-zone" id="mb-scroll-zone">
+    <div class="mb-section-inner mb-split">
+
+      <div class="mb-split-text">
+        <!-- ヒーロー本文 -->
+        <div class="mb-hero-copy" id="mb-hero-copy">
+          <p class="mb-eyebrow mb-reveal-init">// SKILL SHEET MAKER — FOR ENGINEERS</p>
+          <h1 class="mb-hero-title mb-reveal-init">スキルシートの<br>面倒くさいから解放</h1>
+          <p class="mb-hero-lead mb-reveal-init">
+            一度作れば ボタン1つで PDF・Word・Excel すべての形式で保存。<br>
+            会社や営業ごとに違うフォーマットに合わせて作り直す手間をなくします。 無料・登録不要 転職の営業もありません。
+          </p>
+          <div class="mb-actions mb-reveal-init">
+            <button type="button" class="mb-btn mb-btn--primary">無料でスキルシートを作成</button>
+            <button type="button" class="mb-btn mb-btn--ghost">ファイル読み込み</button>
+          </div>
+          <div class="mb-scroll-cue" aria-hidden="true">
+            <svg width="20" height="28" viewBox="0 0 20 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="10" y1="0" x2="10" y2="18" stroke="#bdbdbd" stroke-width="1.5"></line>
+              <path d="M3 13 L10 20 L17 13" stroke="#bdbdbd" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 選ばれる理由 -->
+        <p class="mb-eyebrow">// FEATURES</p>
+        <h2 class="mb-section-title">スキルシートメーカーが選ばれる理由</h2>
+
+        <div class="mb-feature-block" data-feature="format" data-active="false">
+          <h3 class="mb-feature-title"><span class="mb-feature-mark"></span>全形式で保存、作り直しはもう不要</h3>
+          <p class="mb-feature-text">エンジニアごとにスキルシートのフォーマットは違い 会社や営業が変わるたびに新しく作らされるのは面倒です。
+ここで一度作成すれば ボタン1つで PDF・Word・Excel すべての形式で保存でき どの提出先にもそのまま対応できます。</p>
+        </div>
+
+        <div class="mb-feature-block" data-feature="free" data-active="false">
+          <h3 class="mb-feature-title"><span class="mb-feature-mark"></span>エージェントからの営業無し、もちろん無料</h3>
+          <p class="mb-feature-text">会員登録は不要 すべての機能を無料で使えます。他のスキルシート作成サービスにありがちな 転職をすすめる営業連絡も一切ありません。</p>
+        </div>
+
+        <div class="mb-feature-block" data-feature="edit" data-active="false">
+          <h3 class="mb-feature-title"><span class="mb-feature-mark"></span>並び替えはクリック1つ、編集が簡単</h3>
+          <p class="mb-feature-text">職務経歴の並び替えはクリック1つで完了。項目の追加や修正もフォームに沿って入力するだけで 常に最新のスキルシートを保てます。</p>
+        </div>
+      </div>
+
+      <div class="mb-split-preview" aria-hidden="true">
+        <div class="mb-preview-sticky">
+          <div class="mb-preview-stage">
+            <div class="mb-preview-depth"></div>
+            <div class="mb-preview-shell" id="mb-preview-shell">
+              <!-- PDFビューア風チェロム(ズーム/ページ表記は承認待ちのUI文字) -->
+              <div class="mb-preview-chrome">
+                <span class="mb-chrome-name">スキルシート.pdf</span>
+                <span class="mb-chrome-meta">
+                  <span class="mb-pending">100%</span>
+                  <span class="mb-pending">1 / 1</span>
+                </span>
+              </div>
+
+              <div class="mb-preview-sheet">
+                <div class="mb-sheet-title-row">
+                  <span class="mb-sheet-title">スキルシート</span>
+                  <span class="mb-sheet-date">作成日</span>
+                </div>
+
+                <!-- プロフィール -->
+                <div class="mb-sheet-block">
+                  <p class="mb-sheet-block-label">プロフィール</p>
+                  <div class="mb-field-row">
+                    <span class="mb-field-mock">山田</span>
+                    <span class="mb-field-mock">太郎</span>
+                  </div>
+                </div>
+
+                <!-- スキル -->
+                <div class="mb-sheet-block">
+                  <p class="mb-sheet-block-label">スキル</p>
+                  <span class="mb-field-mock mb-field-mock--muted">例: JavaScript, React, Python</span>
+                </div>
+
+                <!-- 職務経歴(並び替えUIの再現) -->
+                <div class="mb-sheet-block" id="mb-target-edit">
+                  <p class="mb-sheet-block-label">職務経歴</p>
+                  <div class="mb-reorder-stack" id="mb-reorder-stack">
+                    <div class="mb-sheet-card">
+                      <span class="mb-card-number">1</span>
+                      <span class="mb-card-name">新しい経歴</span>
+                      <button type="button" class="mb-arrow" tabindex="-1" aria-hidden="true">▲</button>
+                      <button type="button" class="mb-arrow" tabindex="-1" aria-hidden="true">▼</button>
+                    </div>
+                    <div class="mb-sheet-card">
+                      <span class="mb-card-number">2</span>
+                      <span class="mb-card-name">新しい経歴</span>
+                      <button type="button" class="mb-arrow" tabindex="-1" aria-hidden="true">▲</button>
+                      <button type="button" class="mb-arrow" tabindex="-1" aria-hidden="true">▼</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 対応フォーマット -->
+                <div class="mb-sheet-block mb-sheet-block--formats" id="mb-target-format">
+                  <span class="mb-badge mb-badge--pdf">PDF</span>
+                  <span class="mb-badge mb-badge--word">Word</span>
+                  <span class="mb-badge mb-badge--excel">Excel</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== 作成できる書類(契約書行は削除。製品パネルとして出来上がった書類を見せる) ===== -->
+  <section class="mb-docs">
+    <div class="mb-section-inner">
+      <p class="mb-eyebrow">// DOCUMENTS</p>
+      <h2 class="mb-section-title">作成できる書類</h2>
+
+      <div class="mb-doc-panel">
+        <div class="mb-doc-panel-text">
+          <h3 class="mb-doc-title">スキルシート</h3>
+          <p class="mb-doc-text">スキル・職務経歴・経歴・自己PRなど エンジニアの実務に沿った項目で作成できます。</p>
+          <div class="mb-doc-formats">
+            <span class="mb-badge mb-badge--pdf">PDF</span>
+            <span class="mb-badge mb-badge--word">Word</span>
+            <span class="mb-badge mb-badge--excel">Excel</span>
+          </div>
+          <div class="mb-doc-actions">
+            <button type="button" class="mb-btn mb-btn--primary mb-btn--sm">新規作成</button>
+            <button type="button" class="mb-btn mb-btn--ghost mb-btn--sm">ファイル読み込み</button>
+          </div>
+        </div>
+
+        <div class="mb-doc-panel-visual" aria-hidden="true">
+          <div class="mb-doc-depth"></div>
+          <div class="mb-preview-shell mb-preview-shell--static">
+            <div class="mb-preview-chrome">
+              <span class="mb-chrome-name">スキルシート.pdf</span>
+              <span class="mb-chrome-meta">
+                <span class="mb-pending">100%</span>
+                <span class="mb-pending">1 / 1</span>
+              </span>
+            </div>
+            <div class="mb-preview-sheet">
+              <div class="mb-sheet-title-row">
+                <span class="mb-sheet-title">スキルシート</span>
+                <span class="mb-sheet-date">作成日</span>
+              </div>
+              <div class="mb-sheet-block">
+                <p class="mb-sheet-block-label">プロフィール</p>
+                <div class="mb-field-row">
+                  <span class="mb-field-mock">山田</span>
+                  <span class="mb-field-mock">太郎</span>
+                </div>
+              </div>
+              <div class="mb-sheet-block">
+                <p class="mb-sheet-block-label">職務経歴</p>
+                <div class="mb-sheet-card">
+                  <span class="mb-card-number">1</span>
+                  <span class="mb-card-name">新しい経歴</span>
+                </div>
+                <div class="mb-sheet-card" style="margin-top: var(--spacing-sm);">
+                  <span class="mb-card-number">2</span>
+                  <span class="mb-card-name">新しい経歴</span>
+                </div>
+              </div>
+              <div class="mb-sheet-block mb-sheet-block--formats">
+                <span class="mb-badge mb-badge--pdf">PDF</span>
+                <span class="mb-badge mb-badge--word">Word</span>
+                <span class="mb-badge mb-badge--excel">Excel</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 下部CTA(全幅ダークの締めくくり) ===== -->
+  <section class="mb-cta">
+    <div class="mb-section-inner mb-cta-row">
+      <p class="mb-eyebrow">// GET STARTED</p>
+      <h2 class="mb-cta-title">次にスキルシートを求められたら作るのは最後の1枚に。</h2>
+      <div class="mb-actions mb-cta-actions">
+        <button type="button" class="mb-btn mb-btn--primary">無料でスキルシートを作成</button>
+        <button type="button" class="mb-btn mb-btn--ghost-invert">ファイル読み込み</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== フッター(2段構成。1段目は承認待ちの新設ページ導線) ===== -->
+<footer class="mb-footer" id="mb-footer">
+  <div class="mb-footer-inner">
+    <div class="mb-footer-row">
+      <button type="button" class="mb-footer-link mb-pending">書き方ガイド</button>
+      <span class="mb-footer-separator">|</span>
+      <button type="button" class="mb-footer-link mb-pending">運営者情報</button>
+      <span class="mb-footer-separator">|</span>
+      <button type="button" class="mb-footer-link mb-pending">お問い合わせ</button>
+    </div>
+    <div class="mb-footer-row">
+      <button type="button" class="mb-footer-link">利用規約</button>
+      <span class="mb-footer-separator">|</span>
+      <button type="button" class="mb-footer-link">プライバシーポリシー</button>
+    </div>
+    <p class="mb-footer-copyright">© 2026 スキルシートメーカー</p>
+  </div>
+</footer>
+
+<!-- ===== スクロール後に現れる固定下部ナビ(承認待ちの導線を含む) ===== -->
+<nav class="mb-fixed-nav" id="mb-fixed-nav" data-visible="false" aria-label="サイト内ナビゲーション">
+  <div class="mb-fixed-nav-inner">
+    <span class="mb-fixed-nav-logo">スキルシートメーカー</span>
+    <div class="mb-fixed-nav-links">
+      <button type="button" class="mb-fixed-nav-link mb-pending">書き方ガイド</button>
+      <button type="button" class="mb-fixed-nav-link mb-pending">運営者情報</button>
+      <button type="button" class="mb-fixed-nav-link mb-pending">お問い合わせ</button>
+    </div>
+  </div>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+
+  /* --------------------------------------------------------------------
+     0) 職務経歴カードの入れ替え距離を実測して CSS変数に反映
+     -------------------------------------------------------------------- */
+  var reorderStack = document.getElementById('mb-reorder-stack');
+
+  function setSwapDistance() {
+    if (!reorderStack) return;
+    var card = reorderStack.querySelector('.mb-sheet-card');
+    if (!card) return;
+    var gap = parseFloat(window.getComputedStyle(reorderStack).rowGap) || 8;
+    var distance = card.offsetHeight + gap;
+    reorderStack.style.setProperty('--swap-distance', distance + 'px');
+  }
+
+  setSwapDistance();
+  window.addEventListener('resize', setSwapDistance);
+
+  /* --------------------------------------------------------------------
+     1) 特徴ブロックの表示検知 → プレビュー側の対応箇所を「組み上げる」
+        (全形式=淡色→彩色、並び替え=淡色→彩色＋順序入替、無料=全体を浮かせる)
+     -------------------------------------------------------------------- */
+  var featureBlocks = Array.prototype.slice.call(document.querySelectorAll('.mb-feature-block'));
+  var previewShell = document.getElementById('mb-preview-shell');
+  var targetEdit = document.getElementById('mb-target-edit');
+  var targetFormat = document.getElementById('mb-target-format');
+
+  function clearHighlights() {
+    if (previewShell) previewShell.removeAttribute('data-highlight');
+    if (targetEdit) targetEdit.removeAttribute('data-highlight-target');
+    if (targetFormat) targetFormat.removeAttribute('data-highlight-target');
+    if (reorderStack) reorderStack.classList.remove('is-swapped');
+  }
+
+  function popOnce(el) {
+    if (!el) return;
+    el.classList.add('mb-pop');
+    window.setTimeout(function () { el.classList.remove('mb-pop'); }, 520);
+  }
+
+  function applyHighlight(featureKey) {
+    clearHighlights();
+    if (featureKey === 'edit' && targetEdit) {
+      targetEdit.setAttribute('data-highlight-target', 'true');
+      if (reorderStack) reorderStack.classList.add('is-swapped');
+    } else if (featureKey === 'format' && targetFormat) {
+      targetFormat.setAttribute('data-highlight-target', 'true');
+      popOnce(targetFormat);
+    } else if (featureKey === 'free' && previewShell) {
+      previewShell.setAttribute('data-highlight', 'free');
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    var featureObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var key = entry.target.getAttribute('data-feature');
+        if (entry.isIntersecting) {
+          entry.target.setAttribute('data-active', 'true');
+          applyHighlight(key);
+        } else {
+          entry.target.setAttribute('data-active', 'false');
+        }
+      });
+    }, { threshold: 0, rootMargin: '-45% 0px -45% 0px' });
+
+    featureBlocks.forEach(function (block) { featureObserver.observe(block); });
+  } else {
+    /* IntersectionObserver未対応環境は常時「出来上がった」状態にフォールバック */
+    featureBlocks.forEach(function (block) { block.setAttribute('data-active', 'true'); });
+    if (targetEdit) targetEdit.setAttribute('data-highlight-target', 'true');
+    if (targetFormat) targetFormat.setAttribute('data-highlight-target', 'true');
+  }
+
+  /* --------------------------------------------------------------------
+     2) ヒーローを過ぎたら下部固定ナビを表示。フッターが見えたら隠す
+        (フッターの同一リンクと重複しないようにする)
+     -------------------------------------------------------------------- */
+  var heroCopy = document.getElementById('mb-hero-copy');
+  var fixedNav = document.getElementById('mb-fixed-nav');
+  var footer = document.getElementById('mb-footer');
+  var pastHero = false;
+  var footerVisible = false;
+
+  function updateFixedNav() {
+    if (!fixedNav) return;
+    fixedNav.setAttribute('data-visible', pastHero && !footerVisible ? 'true' : 'false');
+  }
+
+  if ('IntersectionObserver' in window && heroCopy && fixedNav) {
+    var heroObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        pastHero = !entry.isIntersecting;
+        updateFixedNav();
+      });
+    }, { threshold: 0 });
+    heroObserver.observe(heroCopy);
+
+    if (footer) {
+      var footerObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          footerVisible = entry.isIntersecting;
+          updateFixedNav();
+        });
+      }, { threshold: 0 });
+      footerObserver.observe(footer);
+    }
+  }
+})();
+</script>
+
+</body>
+</html>

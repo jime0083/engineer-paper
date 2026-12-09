@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>モックA: 書類エディトリアル — スキルシートメーカー トップページ案</title>
+<style>
+/* ==========================================================================
+   トークン（src/styles/variables.css / 仕様.txt 1章 をそのまま再定義。新色は追加しない）
+   ========================================================================== */
+:root {
+  --color-primary: #0007F5;
+  --color-primary-light: #3339F7;
+  --color-primary-dark: #0005C4;
+
+  --color-secondary: #e85a7e;
+  --color-secondary-light: #f07a98;
+  --color-secondary-dark: #c94a6a;
+
+  --color-accent: #f5a623;
+  --color-accent-light: #ffc04d;
+  --color-accent-dark: #d98f1a;
+
+  --color-white: #ffffff;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #eeeeee;
+  --color-gray-300: #e0e0e0;
+  --color-gray-400: #bdbdbd;
+  --color-gray-500: #9e9e9e;
+  --color-gray-600: #757575;
+  --color-gray-700: #616161;
+  --color-gray-800: #424242;
+  --color-gray-900: #212121;
+  --color-black: #000000;
+
+  --color-text-primary: #333333;
+  --color-text-secondary: #666666;
+  --color-text-disabled: #999999;
+  --color-text-link: #e85a7e;
+
+  --color-bg-primary: #F7F8FF;
+  --color-bg-secondary: #F7F8FF;
+  --color-bg-card: #F7F8FF;
+
+  --color-border: #e0e0e0;
+  --color-border-light: #eeeeee;
+  --color-border-focus: #0007F5;
+  --color-border-error: #f44336;
+
+  --font-family-base: 游明朝, YuMincho, 'ヒラギノ明朝 ProN W3',
+    'Hiragino Mincho ProN', HG明朝E, 'ＭＳ Ｐ明朝', 'ＭＳ 明朝', serif;
+  --font-family-mono: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.25;
+  --line-height-base: 1.5;
+  --line-height-relaxed: 1.75;
+
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+  --spacing-3xl: 4rem;
+
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-full: 9999px;
+
+  --border-width: 1px;
+  --border-width-thick: 2px;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+  --transition-fast: 150ms ease;
+  --transition-base: 300ms ease;
+  --transition-slow: 500ms ease;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --z-index-sticky: 200;
+}
+
+/* ==========================================================================
+   リセット・共通
+   ========================================================================== */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background-color: var(--color-bg-card);
+  color: var(--color-gray-900);
+  font-family: var(--font-family-base);
+  line-height: var(--line-height-base);
+  /* 375px での横スクロールを出さない */
+  overflow-x: hidden;
+}
+
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+img, svg { max-width: 100%; }
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: var(--font-family-base);
+  background: none;
+  border: none;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* --------------------------------------------------------------------------
+   見出しの青い太下線（作成ページ .step-page-title と同じ視覚シグネチャ）
+   左から右に伸びるアニメーション付き。reduced-motion では常に表示のみ
+   -------------------------------------------------------------------------- */
+.rule-heading {
+  position: relative;
+  display: inline-block;
+  padding-bottom: var(--spacing-sm);
+}
+
+.rule-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--border-width-thick);
+  width: 100%;
+  background-color: var(--color-primary);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------------------
+   スクロールリビール（Reveal 相当・IntersectionObserver + CSS）
+   既定（reduced-motion を含む）では常に「見えている」状態。
+   no-preference のときだけ初期状態を隠し、JSで is-in を付与して登場させる
+   -------------------------------------------------------------------------- */
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 650ms var(--ease-out-expo), transform 650ms var(--ease-out-expo);
+  }
+
+  [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rule-heading::after {
+    transform: scaleX(0);
+    transition: transform 750ms var(--ease-out-expo);
+  }
+
+  .rule-heading.is-in::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   セクション共通
+   ========================================================================== */
+.home-eyebrow {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.12em;
+  color: var(--color-gray-500);
+  margin: 0 0 var(--spacing-md);
+}
+
+.home-section-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+}
+
+.home-section-title {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-gray-900);
+  margin: 0 0 var(--spacing-2xl);
+}
+
+.home-btn {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--border-radius-sm);
+  padding: 14px 28px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.home-btn--primary {
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+}
+
+.home-btn--primary:hover {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.home-btn--ghost {
+  color: var(--color-gray-900);
+  background-color: transparent;
+  border: var(--border-width) solid var(--color-gray-400);
+}
+
+.home-btn--ghost:hover {
+  border-color: var(--color-gray-900);
+}
+
+.home-btn--sm {
+  font-size: var(--font-size-sm);
+  padding: 9px 18px;
+}
+
+/* ==========================================================================
+   ヘッダー（現状維持。ロゴは実アセット icon2.png の代わりにCSSで再現）
+   ========================================================================== */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-index-sticky);
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.header-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  transition: opacity var(--transition-fast);
+}
+
+.header-logo:hover {
+  opacity: 0.85;
+}
+
+.header-logo-mark {
+  width: 26px;
+  height: 26px;
+  background-color: var(--color-primary);
+  /* 書類の折れ角を模した欠け（サービスの「書類」モチーフ） */
+  clip-path: polygon(0 0, 70% 0, 100% 30%, 100% 100%, 0 100%);
+  flex-shrink: 0;
+}
+
+.header-logo-text {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  white-space: nowrap;
+}
+
+.header-create-btn {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--border-radius-sm);
+  padding: 10px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.header-create-btn:hover {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+@media (max-width: 480px) {
+  .header-container {
+    padding: 0 var(--spacing-md);
+    /* 375px でロゴとボタンが詰まりすぎないよう列間を詰める
+       （375px で実測しロゴ領域が右ボタンと近すぎたため調整） */
+    gap: var(--spacing-sm);
+  }
+  .header-create-btn { padding: 8px 14px; }
+  .header-logo-text { font-size: var(--font-size-sm); }
+}
+
+/* ==========================================================================
+   書類ミニチュア（doc-mini）
+   実物の SkillSheetTemplate（氏名／経歴／スキル／職務経歴／自己PR の節構成）を
+   縮小したCSSグラフィック。ヒーロー・「全形式で保存」・「作成できる書類」で共用する
+   ========================================================================== */
+.doc-mini {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 9% 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 6%;
+  overflow: hidden;
+  position: relative;
+}
+
+.doc-mini::after {
+  /* ページの角が折れたような欠け（ヘッダーロゴ・入力カードと同じモチーフの反復） */
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14%;
+  height: 10%;
+  background-color: var(--color-gray-100);
+  border-left: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.doc-mini-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6%;
+  padding-bottom: 6%;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.doc-mini-title {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+.doc-mini-date {
+  font-size: 0.62em;
+  color: var(--color-gray-500);
+  white-space: nowrap;
+}
+
+.doc-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 8%;
+}
+
+.doc-mini-label,
+.doc-mini-section-label {
+  font-size: 0.68em;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.doc-mini-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10%;
+}
+
+.doc-mini-skel {
+  height: 10%;
+  min-height: 3px;
+  border-radius: 2px;
+  background-color: var(--color-gray-200);
+}
+
+.doc-mini-skel--name {
+  flex: 1;
+  background-color: var(--color-gray-300);
+}
+
+.doc-mini-skel--short {
+  width: 62%;
+}
+
+.doc-mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6%;
+}
+
+.doc-mini-tag {
+  width: 28%;
+  height: 14%;
+  min-height: 6px;
+  border-radius: var(--border-radius-sm);
+  background-color: rgba(0, 7, 245, 0.1);
+  border: var(--border-width) solid rgba(0, 7, 245, 0.2);
+}
+
+/* 本体フォントサイズ（doc-mini 配置先ごとに幅が違ってもテキスト比率が崩れないよう
+   コンテナクエリ代わりに修飾クラスで font-size を切り替える） */
+.doc-mini--hero { font-size: 15px; }
+.doc-mini--compact { font-size: 9px; }
+.doc-mini--panel { font-size: 11px; }
+
+/* ==========================================================================
+   ヒーロー
+   -------------------------------------------------------------------------- */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+  /* ストック写真は使わず「原稿用紙/罫線」の地紋のみ（既存グレートークンのみ） */
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 39px,
+      var(--color-gray-200) 39px,
+      var(--color-gray-200) 40px
+    );
+}
+
+.home-hero-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--spacing-3xl) var(--spacing-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--spacing-2xl);
+  align-items: center;
+}
+
+/* グリッドアイテムは既定で「自動の最小サイズ(min-width:auto)」を持ち、
+   子孫の内容（本来は .mock-stepper 内の overflow-x:auto で吸収されるはずの
+   最小幅）がそのままグリッドトラックを押し広げて 375px で書類プレビューが
+   画面外にはみ出す原因になっていた（実機計測で発見）。
+   min-width:0 を明示してその自動最小サイズを打ち消す */
+.home-hero-copy,
+.home-hero-visual {
+  min-width: 0;
+}
+
+.home-hero-copy {
+  max-width: 640px;
+}
+
+.home-hero-title {
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: var(--color-gray-900);
+  margin: 0 0 var(--spacing-xl);
+}
+
+.home-hero-lead {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--spacing-lg);
+  max-width: 34em;
+}
+
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+/* --------------------------------------------------------------------------
+   ヒーロー右側:「入力すると書類が組み上がる」構図（フォーム → 書類）
+   作成ページとの統一感そのものを見せ場にする、本モックの中心ビジュアル
+   -------------------------------------------------------------------------- */
+.hero-assembly {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: 15%;
+}
+
+/* 背後にのぞく「完成した書類」。入力カードから少し覗く位置に配置する */
+.hero-assembly-doc {
+  position: absolute;
+  top: 0;
+  right: 4%;
+  width: 46%;
+  z-index: 0;
+  transform: rotate(5deg);
+}
+
+.hero-assembly-card {
+  position: relative;
+  z-index: 2;
+  margin-top: 13%;
+}
+
+/* 入力カードと書類をつなぐ「組み上がる」矢印（インラインSVG・外部リソース無し） */
+.hero-assembly-flow {
+  position: absolute;
+  top: 6%;
+  right: 20%;
+  width: 20%;
+  z-index: 1;
+  overflow: visible;
+}
+
+.hero-flow-path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 6;
+}
+
+.hero-flow-dot {
+  fill: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flow-path {
+    animation: hero-flow-dash 1.1s linear infinite;
+  }
+
+  @keyframes hero-flow-dash {
+    to { stroke-dashoffset: -20; }
+  }
+}
+
+/* --- ヒーロー入力カード：実物の入力画面を再現したカード（書類が机に積まれている質感） --- */
+.mock-input-card-stack {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--spacing-md) 0;
+}
+
+/* 背後に重なる2枚の用紙（厚みの表現。新色は使わずグレートークンのみ） */
+.mock-input-card-stack::before,
+.mock-input-card-stack::after {
+  content: '';
+  position: absolute;
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  top: var(--spacing-md);
+  bottom: var(--spacing-md);
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+}
+
+.mock-input-card-stack::before {
+  transform: rotate(-4deg);
+  z-index: 0;
+}
+
+.mock-input-card-stack::after {
+  transform: rotate(3deg);
+  background-color: var(--color-gray-50);
+  z-index: 0;
+}
+
+.mock-input-card {
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--spacing-xl);
+  transform: rotate(-1.2deg);
+  transition: transform var(--transition-slow);
+}
+
+/* ページの角が折れたような欠け（ヘッダーロゴと同じモチーフの反復） */
+.mock-input-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  background-color: var(--color-gray-100);
+  border-left: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-border);
+  border-radius: 0 0 var(--border-radius-lg) 0;
+}
+
+/* 付箋のような差し色アクセント（オレンジのワシテープ。新色は使わず --color-accent を使用） */
+.mock-input-card-tape {
+  position: absolute;
+  top: -10px;
+  left: 36px;
+  width: 64px;
+  height: 22px;
+  background-color: var(--color-accent-light);
+  opacity: 0.85;
+  transform: rotate(-5deg);
+  z-index: 2;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mock-input-card-stack {
+    /* カーソル視差（JSでrotateX/rotateYを与える）の奥行きを出す */
+    perspective: 900px;
+  }
+
+  .mock-input-card {
+    transform: rotate(-1.2deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform var(--transition-slow);
+  }
+
+  .mock-input-card-stack:hover .mock-input-card {
+    transform: rotate(0deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+}
+
+.mock-stepper {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--spacing-lg);
+}
+
+.mock-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.mock-step-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  background-color: var(--color-bg-card);
+  color: var(--color-gray-500);
+  border: 2px solid var(--color-gray-300);
+}
+
+.mock-step.is-done .mock-step-icon {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+}
+
+.mock-step.is-current .mock-step-icon {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(0, 7, 245, 0.2);
+}
+
+.mock-step-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-disabled);
+  white-space: nowrap;
+}
+
+.mock-step.is-done .mock-step-label,
+.mock-step.is-current .mock-step-label {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.mock-step-connector {
+  height: 2px;
+  flex: 0.6;
+  background-color: var(--color-gray-300);
+  margin-top: -18px;
+}
+
+.mock-step-connector.is-done {
+  background-color: var(--color-primary);
+}
+
+.mock-field-row {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.mock-field-row:last-child { margin-bottom: 0; }
+
+.mock-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.mock-field-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.mock-field-input {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+
+.mock-field-input::placeholder {
+  color: var(--color-text-disabled);
+}
+
+.mock-field-input:focus {
+  outline: none;
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 3px rgba(0, 7, 245, 0.1);
+}
+
+@media (max-width: 720px) {
+  /* 375px付近ではヒーローの「組み上がる」構図の比率を少し詰めて、
+     書類ミニチュアと入力カードの重なりが窮屈にならないようにする */
+  .hero-assembly { padding-top: 18%; }
+  .hero-assembly-card { margin-top: 15%; }
+}
+
+/* ==========================================================================
+   作成できる書類
+   ========================================================================== */
+.home-docs {
+  padding: var(--spacing-3xl) 0;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+/* 1行だけで余白に浮かないよう、罫線リストではなく縁取りされた「製品パネル」にする */
+.home-doc-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  align-items: center;
+  gap: var(--spacing-2xl);
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--spacing-2xl);
+}
+
+.home-doc-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.home-doc-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--spacing-xs);
+}
+
+.home-doc-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--spacing-sm);
+  line-height: var(--line-height-base);
+}
+
+.home-doc-formats {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.format-badge {
+  display: inline-block;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  border-radius: var(--border-radius-sm);
+  padding: 3px 8px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-sm);
+}
+
+.format-badge--pdf { background-color: var(--color-secondary); }
+.format-badge--word { background-color: #2B579A; }
+.format-badge--excel { background-color: #217346; }
+
+/* スタンプをつまみ上げるようなホバー演出（ユーザー操作起点のためreduced-motionでも可だが
+   既存の演出方針に合わせ no-preference のみに限定）。傾きは入れず水平のまま持ち上げる */
+@media (prefers-reduced-motion: no-preference) {
+  .format-badge {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .home-doc-formats .format-badge:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.home-doc-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.home-doc-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.home-doc-visual .doc-mini {
+  max-width: 190px;
+}
+
+@media (max-width: 720px) {
+  .home-doc-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-xl);
+  }
+
+  .home-doc-visual {
+    order: -1;
+  }
+
+  .home-doc-visual .doc-mini {
+    max-width: 150px;
+  }
+}
+
+/* ==========================================================================
+   選ばれる理由（罫線台帳形式）
+   ========================================================================== */
+.home-features {
+  padding: var(--spacing-3xl) 0;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.home-feature-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: var(--spacing-2xl);
+  align-items: center;
+  padding: var(--spacing-2xl) 0;
+  border-top: var(--border-width) solid var(--color-gray-200);
+}
+
+/* 偶数行は左右を入れ替えてジグザグに（単調な一本道を避ける） */
+.home-feature-row--reverse {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+}
+
+.home-feature-row--reverse .home-feature-body {
+  order: 2;
+}
+
+.home-feature-row--reverse .home-feature-visual {
+  order: 1;
+}
+
+.home-feature-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  margin: 0 0 var(--spacing-md);
+}
+
+.home-feature-text {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.home-feature-visual {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* --- 特徴1: 全形式で保存（書類から PDF/Word/Excel の3枚が展開する構図） --- */
+.visual-allformats {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.visual-allformats-stage {
+  /* 書類ミニチュア（縦長A4比）の下から3枚のファイルが扇状に覗く構図。
+     内訳: doc-mini 幅44%→高さ62.2%(297/210比) / file-card 幅42%、
+     top46%+高さ56%(4/3比)=102%のため、ステージは「横:縦=100:105」で確保する
+     （実機確認でdoc-miniがファイルカードを覆い隠していたため、固定pxではなく
+     この比率計算に修正） */
+  position: relative;
+  width: 72%;
+  aspect-ratio: 100 / 105;
+}
+
+.visual-allformats-stage .doc-mini {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 44%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+.visual-allformats-files {
+  position: absolute;
+  inset: 0;
+}
+
+.file-card {
+  position: absolute;
+  width: 42%;
+  aspect-ratio: 3 / 4;
+  top: 46%;
+  background-color: var(--color-white);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10%;
+  overflow: hidden;
+  z-index: 1;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.file-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36%;
+}
+
+.file-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22%;
+  height: 16%;
+  background-color: var(--color-bg-card);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+/* 奥の2枚（PDF/Excel）はラベルを色帯のすぐ下（上寄せ）に置き、
+   手前のWordカードのラベル（下寄せ）と縦位置が重ならないようにする。
+   さらに外側へ寄せて（flex-start/flex-end）手前のWordカードと水平方向にも
+   被らないようにする（実機確認でラベル同士が重なって読めなくなっていたため修正） */
+.file-card--pdf,
+.file-card--excel {
+  align-items: flex-start;
+  padding-top: 42%;
+  padding-bottom: 0;
+}
+
+.file-card--pdf {
+  left: 0%;
+  justify-content: flex-start;
+  padding-left: 14%;
+}
+.file-card--pdf::before { background-color: var(--color-secondary); }
+
+.file-card--word { left: 29%; top: 49%; z-index: 2; }
+.file-card--word::before { background-color: #2B579A; }
+
+.file-card--excel {
+  right: 0%;
+  justify-content: flex-end;
+  padding-right: 10%;
+}
+.file-card--excel::before { background-color: #217346; }
+
+.file-card-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .visual-allformats-files .file-card {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.82);
+    transition: opacity 550ms var(--ease-out-expo), transform 550ms var(--ease-out-expo);
+  }
+
+  [data-reveal].is-in .visual-allformats-files .file-card--pdf { transition-delay: 150ms; }
+  [data-reveal].is-in .visual-allformats-files .file-card--word { transition-delay: 260ms; }
+  [data-reveal].is-in .visual-allformats-files .file-card--excel { transition-delay: 370ms; }
+
+  [data-reveal].is-in .visual-allformats-files .file-card--pdf {
+    opacity: 1;
+    transform: rotate(-9deg);
+  }
+  [data-reveal].is-in .visual-allformats-files .file-card--word {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+  [data-reveal].is-in .visual-allformats-files .file-card--excel {
+    opacity: 1;
+    transform: rotate(9deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 演出を止める場合も3枚が扇状に見える最終状態のまま静止表示する */
+  .file-card--pdf { transform: rotate(-9deg); }
+  .file-card--word { transform: rotate(-2deg); }
+  .file-card--excel { transform: rotate(9deg); }
+}
+
+/* --- 特徴2: 無料・営業無し（営業メールが来ない受信箱の空状態 + ¥0） --- */
+.visual-inbox {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+
+.inbox-frame {
+  width: 100%;
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.inbox-frame-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 var(--spacing-md);
+  background-color: var(--color-gray-100);
+  border-bottom: var(--border-width) solid var(--color-border-light);
+}
+
+.inbox-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-gray-300);
+}
+
+.inbox-empty {
+  padding: var(--spacing-2xl) var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.inbox-empty-number {
+  font-size: clamp(3.2rem, 6vw, 4.6rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+.inbox-empty-note {
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-gray-500);
+}
+
+.price-tag {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+/* --- 特徴3: 並び替え（実物の職務経歴カードに近い行が実際に入れ替わる） --- */
+.visual-career {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.career-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background-color: rgba(74, 159, 110, 0.1);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-sm) var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.career-row-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.career-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  background-color: var(--color-white);
+}
+
+.career-row-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--border-radius-full);
+  flex-shrink: 0;
+}
+
+.career-row-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.career-row-period {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].is-in .career-row--a {
+    animation: career-swap-a 4.5s var(--ease-out-expo) 500ms infinite;
+  }
+  [data-reveal].is-in .career-row--b {
+    animation: career-swap-b 4.5s var(--ease-out-expo) 500ms infinite;
+  }
+
+  @keyframes career-swap-a {
+    0%, 35% { transform: translateY(0); }
+    50%, 85% { transform: translateY(60px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes career-swap-b {
+    0%, 35% { transform: translateY(0); }
+    50%, 85% { transform: translateY(-60px); }
+    100% { transform: translateY(0); }
+  }
+}
+
+/* ==========================================================================
+   下部CTA（全幅ダーク・大見出しの「締めくくり」）
+   ========================================================================== */
+.home-cta {
+  position: relative;
+  padding: var(--spacing-3xl) 0;
+  background-color: var(--color-gray-900);
+  color: var(--color-white);
+  overflow: hidden;
+}
+
+.home-cta::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary), var(--color-primary));
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-cta::before {
+    transform: scaleX(0);
+    transition: transform 900ms var(--ease-out-expo);
+  }
+  .home-cta.is-in::before {
+    transform: scaleX(1);
+    /* 伸びきった後に1回だけ脈打たせ「本編の締めくくり」を強調する */
+    animation: cta-bar-pulse 700ms ease-out 900ms 1;
+  }
+
+  @keyframes cta-bar-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(0, 7, 245, 0.2); }
+    60% { box-shadow: 0 0 0 8px rgba(0, 7, 245, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 7, 245, 0); }
+  }
+}
+
+.home-cta .home-eyebrow {
+  color: var(--color-gray-400);
+}
+
+.home-cta-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-xl);
+  max-width: 820px;
+}
+
+.home-cta-title {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  color: var(--color-white);
+  margin: 0;
+}
+
+.home-cta-actions {
+  justify-content: center;
+}
+
+.home-cta .home-btn--ghost {
+  color: var(--color-white);
+  border-color: var(--color-gray-500);
+}
+
+.home-cta .home-btn--ghost:hover {
+  border-color: var(--color-white);
+}
+
+/* ==========================================================================
+   フッター（既存 + 新設ページへの導線を1段追加）
+   ========================================================================== */
+.footer {
+  position: relative;
+  background-color: var(--color-bg-card);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.footer-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--spacing-lg) var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+}
+
+.footer-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-sm);
+}
+
+.footer-link {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  transition: color var(--transition-fast);
+}
+
+.footer-link:hover {
+  color: var(--color-text-link);
+  text-decoration: underline;
+}
+
+/* 新設ページへの導線（承認依頼中の文言。下線点線で「新規要素」であることを示す） */
+.footer-nav--new .footer-link {
+  border-bottom: 1px dotted var(--color-gray-400);
+}
+
+.footer-separator {
+  color: var(--color-text-disabled);
+  font-size: var(--font-size-sm);
+}
+
+.footer-copyright {
+  color: var(--color-text-disabled);
+  font-size: var(--font-size-xs);
+  margin: 0;
+}
+
+/* ==========================================================================
+   レスポンシブ
+   ========================================================================== */
+@media (max-width: 900px) {
+  .home-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* .home-hero-visual 自体に max-width + margin:auto を付けると、グリッドの
+     inline軸オートマージンがストレッチを無効化し、トラック幅(343px@375px)を
+     無視した fit-content サイズ（420px）で描画されてしまい書類プレビューが
+     画面外へはみ出していた（実機計測で発見）。
+     センタリングは子要素の .hero-assembly 側（margin:0 auto; max-width）に
+     任せ、グリッドアイテム自体はトラック幅いっぱいにストレッチさせたままにする */
+  .hero-assembly {
+    max-width: 420px;
+  }
+
+  .home-feature-row,
+  .home-feature-row.home-feature-row--reverse {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-lg);
+  }
+
+  .home-feature-row--reverse .home-feature-body {
+    order: 1;
+  }
+
+  .home-feature-row--reverse .home-feature-visual {
+    order: 2;
+  }
+
+  .home-feature-visual {
+    order: 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-section-title {
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .home-hero-actions .home-btn {
+    width: 100%;
+  }
+
+  .home-cta-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .home-docs,
+  .home-features,
+  .home-cta {
+    padding-top: var(--spacing-2xl);
+    padding-bottom: var(--spacing-2xl);
+  }
+
+  .mock-field-row {
+    flex-direction: column;
+  }
+
+  .mock-stepper {
+    overflow-x: auto;
+    /* 4項目が窮屈にならない最小幅を確保する（本物の StepIndicator の
+       .step-list { min-width: 600px } と同じ考え方）。
+       これが無いとラベルがフレックスアイテムより広くなって左端が
+       スクロールコンテナの外に出て欠ける（375px で実測して発見・修正） */
+    min-width: 400px;
+    padding: 0 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-hero-inner,
+  .home-cta .home-section-inner {
+    padding-left: var(--spacing-md);
+    padding-right: var(--spacing-md);
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="home-page">
+
+  <!-- ===== ヘッダー（現状維持） ===== -->
+  <header class="header">
+    <div class="header-container">
+      <a href="#" class="header-logo" aria-label="スキルシートメーカー トップページ">
+        <span class="header-logo-mark" aria-hidden="true"></span>
+        <span class="header-logo-text">スキルシートメーカー</span>
+      </a>
+      <button type="button" class="header-create-btn">スキルシート作成</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== ヒーロー ===== -->
+    <section class="home-hero">
+      <div class="home-hero-inner">
+        <div class="home-hero-copy">
+          <p class="home-eyebrow mono" data-reveal>// SKILL SHEET MAKER — FOR ENGINEERS</p>
+          <h1 class="home-hero-title" data-reveal data-delay="100">
+            <span class="rule-heading" data-reveal-child>スキルシートの<br>面倒くさいから解放</span>
+          </h1>
+          <p class="home-hero-lead" data-reveal data-delay="200">
+            一度作れば ボタン1つで PDF・Word・Excel すべての形式で保存。<br>
+            会社や営業ごとに違うフォーマットに合わせて作り直す手間をなくします。
+            無料・登録不要 転職の営業もありません。
+          </p>
+          <div class="home-hero-actions" data-reveal data-delay="300">
+            <button type="button" class="home-btn home-btn--primary">無料でスキルシートを作成</button>
+            <button type="button" class="home-btn home-btn--ghost">ファイル読み込み</button>
+          </div>
+        </div>
+
+        <!-- 「入力すると書類が組み上がる」構図：作成ページとの統一感をそのまま見せ場にする -->
+        <div class="home-hero-visual" aria-hidden="true">
+          <div class="hero-assembly" data-reveal data-delay="200">
+
+            <div class="hero-assembly-doc">
+              <div class="doc-mini doc-mini--hero">
+                <div class="doc-mini-head">
+                  <span class="doc-mini-title">スキルシート</span>
+                  <span class="doc-mini-date mono">作成日</span>
+                </div>
+                <div class="doc-mini-row">
+                  <span class="doc-mini-label">氏名</span>
+                  <span class="doc-mini-skel doc-mini-skel--name"></span>
+                </div>
+                <div class="doc-mini-section">
+                  <span class="doc-mini-section-label">経歴</span>
+                  <span class="doc-mini-skel"></span>
+                  <span class="doc-mini-skel doc-mini-skel--short"></span>
+                </div>
+                <div class="doc-mini-section">
+                  <span class="doc-mini-section-label">スキル</span>
+                  <div class="doc-mini-tags">
+                    <span class="doc-mini-tag"></span>
+                    <span class="doc-mini-tag"></span>
+                    <span class="doc-mini-tag"></span>
+                  </div>
+                </div>
+                <div class="doc-mini-section">
+                  <span class="doc-mini-section-label">職務経歴</span>
+                  <span class="doc-mini-skel"></span>
+                  <span class="doc-mini-skel"></span>
+                </div>
+              </div>
+            </div>
+
+            <svg class="hero-assembly-flow" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="hero-flow-path" d="M10 92 C 10 40, 55 15, 92 10" />
+              <circle class="hero-flow-dot" cx="92" cy="10" r="5" />
+            </svg>
+
+            <div class="hero-assembly-card">
+              <div class="mock-input-card-stack">
+                <span class="mock-input-card-tape"></span>
+                <div class="mock-input-card">
+                  <div class="mock-stepper">
+                    <div class="mock-step is-done">
+                      <span class="mock-step-icon">✓</span>
+                      <span class="mock-step-label">プロフィール</span>
+                    </div>
+                    <div class="mock-step-connector is-done"></div>
+                    <div class="mock-step is-current">
+                      <span class="mock-step-icon">●</span>
+                      <span class="mock-step-label">住所</span>
+                    </div>
+                    <div class="mock-step-connector"></div>
+                    <div class="mock-step">
+                      <span class="mock-step-icon">3</span>
+                      <span class="mock-step-label">連絡先</span>
+                    </div>
+                    <div class="mock-step-connector"></div>
+                    <div class="mock-step">
+                      <span class="mock-step-icon">4</span>
+                      <span class="mock-step-label">スキル</span>
+                    </div>
+                  </div>
+
+                  <div class="mock-field-row">
+                    <label class="mock-field">
+                      <span class="mock-field-label">姓</span>
+                      <input class="mock-field-input" placeholder="山田" readonly tabindex="-1" />
+                    </label>
+                    <label class="mock-field">
+                      <span class="mock-field-label">名</span>
+                      <input class="mock-field-input" placeholder="太郎" readonly tabindex="-1" />
+                    </label>
+                  </div>
+                  <div class="mock-field-row">
+                    <label class="mock-field">
+                      <span class="mock-field-label">セイ</span>
+                      <input class="mock-field-input" placeholder="ヤマダ" readonly tabindex="-1" />
+                    </label>
+                    <label class="mock-field">
+                      <span class="mock-field-label">メイ</span>
+                      <input class="mock-field-input" placeholder="タロウ" readonly tabindex="-1" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 作成できる書類（契約書行は削除） ===== -->
+    <section class="home-docs">
+      <div class="home-section-inner">
+        <p class="home-eyebrow mono" data-reveal>// DOCUMENTS</p>
+        <h2 class="home-section-title" data-reveal data-delay="80">
+          <span class="rule-heading" data-reveal-child>作成できる書類</span>
+        </h2>
+
+        <div class="home-doc-panel" data-reveal>
+          <div class="home-doc-content">
+            <div class="home-doc-info">
+              <h3 class="home-doc-title">スキルシート</h3>
+              <p class="home-doc-text">
+                スキル・職務経歴・経歴・自己PRなど エンジニアの実務に沿った項目で作成できます。
+              </p>
+              <div class="home-doc-formats" aria-hidden="true">
+                <span class="format-badge format-badge--pdf">PDF</span>
+                <span class="format-badge format-badge--word">Word</span>
+                <span class="format-badge format-badge--excel">Excel</span>
+              </div>
+            </div>
+            <div class="home-doc-actions">
+              <button type="button" class="home-btn home-btn--primary home-btn--sm">無料でスキルシートを作成</button>
+            </div>
+          </div>
+          <div class="home-doc-visual" aria-hidden="true">
+            <div class="doc-mini doc-mini--panel">
+              <div class="doc-mini-head">
+                <span class="doc-mini-title">スキルシート</span>
+                <span class="doc-mini-date mono">作成日</span>
+              </div>
+              <div class="doc-mini-row">
+                <span class="doc-mini-label">氏名</span>
+                <span class="doc-mini-skel doc-mini-skel--name"></span>
+              </div>
+              <div class="doc-mini-section">
+                <span class="doc-mini-section-label">経歴</span>
+                <span class="doc-mini-skel"></span>
+              </div>
+              <div class="doc-mini-section">
+                <span class="doc-mini-section-label">スキル</span>
+                <div class="doc-mini-tags">
+                  <span class="doc-mini-tag"></span>
+                  <span class="doc-mini-tag"></span>
+                  <span class="doc-mini-tag"></span>
+                </div>
+              </div>
+              <div class="doc-mini-section">
+                <span class="doc-mini-section-label">職務経歴</span>
+                <span class="doc-mini-skel"></span>
+                <span class="doc-mini-skel doc-mini-skel--short"></span>
+              </div>
+              <div class="doc-mini-section">
+                <span class="doc-mini-section-label">自己PR</span>
+                <span class="doc-mini-skel"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 選ばれる理由 ===== -->
+    <section class="home-features">
+      <div class="home-section-inner">
+        <p class="home-eyebrow mono" data-reveal>// FEATURES</p>
+        <h2 class="home-section-title" data-reveal data-delay="80">
+          <span class="rule-heading" data-reveal-child>スキルシートメーカーが選ばれる理由</span>
+        </h2>
+
+        <div class="home-feature-row" data-reveal>
+          <div class="home-feature-body">
+            <h3 class="home-feature-title">全形式で保存、作り直しはもう不要</h3>
+            <p class="home-feature-text">
+              エンジニアごとにスキルシートのフォーマットは違い 会社や営業が変わるたびに新しく作らされるのは面倒です。<br>
+              ここで一度作成すれば ボタン1つで PDF・Word・Excel すべての形式で保存でき どの提出先にもそのまま対応できます。
+            </p>
+          </div>
+          <div class="home-feature-visual" aria-hidden="true">
+            <div class="visual-allformats">
+              <div class="visual-allformats-stage">
+                <div class="doc-mini doc-mini--compact">
+                  <div class="doc-mini-head">
+                    <span class="doc-mini-title">スキルシート</span>
+                    <span class="doc-mini-date mono">作成日</span>
+                  </div>
+                  <div class="doc-mini-row">
+                    <span class="doc-mini-label">氏名</span>
+                    <span class="doc-mini-skel doc-mini-skel--name"></span>
+                  </div>
+                  <div class="doc-mini-section">
+                    <span class="doc-mini-section-label">経歴</span>
+                    <span class="doc-mini-skel"></span>
+                  </div>
+                  <div class="doc-mini-section">
+                    <span class="doc-mini-section-label">スキル</span>
+                    <div class="doc-mini-tags">
+                      <span class="doc-mini-tag"></span>
+                      <span class="doc-mini-tag"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="visual-allformats-files">
+                  <div class="file-card file-card--pdf">
+                    <span class="file-card-label mono">PDF</span>
+                  </div>
+                  <div class="file-card file-card--word">
+                    <span class="file-card-label mono">Word</span>
+                  </div>
+                  <div class="file-card file-card--excel">
+                    <span class="file-card-label mono">Excel</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-feature-row home-feature-row--reverse" data-reveal>
+          <div class="home-feature-body">
+            <h3 class="home-feature-title">エージェントからの営業無し、もちろん無料</h3>
+            <p class="home-feature-text">
+              会員登録は不要 すべての機能を無料で使えます。他のスキルシート作成サービスにありがちな 転職をすすめる営業連絡も一切ありません。
+            </p>
+          </div>
+          <div class="home-feature-visual" aria-hidden="true">
+            <div class="visual-inbox">
+              <div class="inbox-frame">
+                <div class="inbox-frame-head">
+                  <span class="inbox-dot"></span>
+                  <span class="inbox-dot"></span>
+                  <span class="inbox-dot"></span>
+                </div>
+                <div class="inbox-empty">
+                  <span class="inbox-empty-number mono">0</span>
+                  <p class="inbox-empty-note mono">通知 0件</p>
+                </div>
+              </div>
+              <p class="price-tag mono">¥0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-feature-row" data-reveal>
+          <div class="home-feature-body">
+            <h3 class="home-feature-title">並び替えはクリック1つ、編集が簡単</h3>
+            <p class="home-feature-text">
+              職務経歴の並び替えはクリック1つで完了。項目の追加や修正もフォームに沿って入力するだけで 常に最新のスキルシートを保てます。
+            </p>
+          </div>
+          <div class="home-feature-visual" aria-hidden="true">
+            <div class="visual-career">
+              <div class="career-row career-row--a">
+                <div class="career-row-reorder">
+                  <button type="button" class="career-arrow" tabindex="-1" aria-hidden="true">▲</button>
+                  <button type="button" class="career-arrow" tabindex="-1" aria-hidden="true">▼</button>
+                </div>
+                <span class="career-row-number">1</span>
+                <span class="career-row-name">株式会社〇〇〇〇</span>
+                <span class="career-row-period mono">2020/04〜2023/03</span>
+              </div>
+              <div class="career-row career-row--b">
+                <div class="career-row-reorder">
+                  <button type="button" class="career-arrow" tabindex="-1" aria-hidden="true">▲</button>
+                  <button type="button" class="career-arrow" tabindex="-1" aria-hidden="true">▼</button>
+                </div>
+                <span class="career-row-number">2</span>
+                <span class="career-row-name">フリーランス</span>
+                <span class="career-row-period mono">2023/04〜</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 下部CTA（全幅ダークの締めくくり） ===== -->
+    <section class="home-cta" data-reveal>
+      <div class="home-section-inner home-cta-inner">
+        <p class="home-eyebrow mono">// GET STARTED</p>
+        <h2 class="home-cta-title">次にスキルシートを求められたら作るのは最後の1枚に。</h2>
+        <div class="home-hero-actions home-cta-actions">
+          <button type="button" class="home-btn home-btn--primary">無料でスキルシートを作成</button>
+          <button type="button" class="home-btn home-btn--ghost">ファイル読み込み</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== フッター（既存リンク + 新設ページへの導線を1段追加 / 承認依頼中） ===== -->
+  <footer class="footer">
+    <div class="footer-container">
+      <nav class="footer-nav footer-nav--new" aria-label="その他のページ（承認依頼中の文言）">
+        <a href="#" class="footer-link">書き方ガイド</a>
+        <span class="footer-separator">|</span>
+        <a href="#" class="footer-link">運営者情報</a>
+        <span class="footer-separator">|</span>
+        <a href="#" class="footer-link">お問い合わせ</a>
+      </nav>
+      <nav class="footer-nav" aria-label="規約関連">
+        <a href="#" class="footer-link">利用規約</a>
+        <span class="footer-separator">|</span>
+        <a href="#" class="footer-link">プライバシーポリシー</a>
+      </nav>
+      <p class="footer-copyright">&copy; 2026 スキルシートメーカー</p>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduceMotion) {
+    // reduced-motion では常に表示状態（CSS側の既定値のまま）。JSでの演出制御は行わない。
+    return;
+  }
+
+  var targets = document.querySelectorAll('[data-reveal]');
+
+  if (!('IntersectionObserver' in window) || targets.length === 0) {
+    targets.forEach(function (el) { el.classList.add('is-in'); });
+    return;
+  }
+
+  var observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          var el = entry.target;
+          var delay = el.getAttribute('data-delay');
+          if (delay) {
+            el.style.transitionDelay = delay + 'ms';
+          }
+          el.classList.add('is-in');
+
+          var child = el.querySelector('[data-reveal-child]');
+          if (child) {
+            child.classList.add('is-in');
+          }
+
+          observer.unobserve(el);
+        }
+      });
+    },
+    { threshold: 0.2 }
+  );
+
+  targets.forEach(function (el) { observer.observe(el); });
+
+  // --- ヒーロー入力カードのカーソル視差 -----------------------------------
+  // マウス操作（pointer: fine）のみ対象。375px想定のタッチ端末では発火しない。
+  // 装飾（aria-hidden="true"）のため、キーボード操作・読み上げには影響しない。
+  var hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+  var cardStack = document.querySelector('.mock-input-card-stack');
+
+  if (hasFinePointer && cardStack) {
+    var MAX_TILT_DEG = 6;
+
+    cardStack.addEventListener('mousemove', function (event) {
+      var rect = cardStack.getBoundingClientRect();
+      var px = (event.clientX - rect.left) / rect.width;  // 0〜1
+      var py = (event.clientY - rect.top) / rect.height;   // 0〜1
+      var tiltY = (px - 0.5) * 2 * MAX_TILT_DEG;
+      var tiltX = (0.5 - py) * 2 * MAX_TILT_DEG;
+
+      cardStack.style.setProperty('--tilt-x', tiltX.toFixed(2) + 'deg');
+      cardStack.style.setProperty('--tilt-y', tiltY.toFixed(2) + 'deg');
+    });
+
+    cardStack.addEventListener('mouseleave', function () {
+      cardStack.style.setProperty('--tilt-x', '0deg');
+      cardStack.style.setProperty('--tilt-y', '0deg');
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
