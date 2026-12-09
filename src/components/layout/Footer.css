@@ -27,6 +27,11 @@
   );
 }
 
+/* トップページのみ、この帯は出さない（モックA準拠。下部CTAの上端に同じ帯があるため） */
+.footer--home::before {
+  content: none;
+}
+
 .footer-container {
   max-width: var(--content-max-width);
   margin: 0 auto;

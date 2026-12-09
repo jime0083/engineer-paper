@@ -36,7 +36,7 @@ function MainLayout({ children }) {
       </div>
       {isGuideVisible && <SkillSheetGuide />}
       <AdPlaceholder position="bottom" />
-      <Footer />
+      <Footer isHome={isHome} />
     </div>
   );
 }

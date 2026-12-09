@@ -29,6 +29,7 @@
 .header-logo {
   display: flex;
   align-items: center;
+  gap: var(--spacing-sm);
   text-decoration: none;
   transition: opacity var(--transition-fast);
 }
@@ -41,6 +42,15 @@
   height: 40px;
   width: auto;
   display: block;
+}
+
+/* サービス名（ロゴ画像の右）。画像側は alt="" にして重複読み上げを避け、
+   アクセシブルネームは Link の aria-label に一本化している */
+.header-logo-text {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------
@@ -71,10 +81,17 @@
 @media (max-width: 480px) {
   .header-container {
     padding: 0 var(--spacing-md);
+    /* 375px でロゴとボタンが詰まりすぎないよう列間を詰める */
+    gap: var(--spacing-sm);
   }
 
   .header-logo-img {
     height: 32px;
+  }
+
+  /* サービス名が1行に収まるよう文字を縮める */
+  .header-logo-text {
+    font-size: var(--font-size-sm);
   }
 
   .header-create-btn {

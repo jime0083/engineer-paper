@@ -5,10 +5,14 @@ import './Footer.css';
 /**
  * フッターコンポーネント
  * 利用規約・プライバシーポリシーへのリンクを表示
+ *
+ * props:
+ * - isHome: トップページかどうか。トップでは上端のグラデーション帯を出さない
+ *   （下部CTAの上端に同じ帯があり、モックA では重複させない仕様のため）
  */
-function Footer() {
+function Footer({ isHome = false }) {
   return (
-    <footer className="footer">
+    <footer className={`footer ${isHome ? 'footer--home' : ''}`}>
       <div className="footer-container">
         <nav className="footer-nav">
           <Link to="/terms" className="footer-link">

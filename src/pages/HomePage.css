@@ -7,6 +7,11 @@
 .home-page {
   background-color: var(--color-bg-card);
   color: var(--color-gray-900);
+  /* 書類ミニチュア/入力カード等の「紙が浮いている」質感を強めるための層状シャドウ。
+     不透明度は既存の --shadow-md/--shadow-lg と同じ値（0.1 / 0.06 / 0.05）のみを組み合わせており
+     新しい色・新しい不透明度は追加していない */
+  --home-shadow-deep: 0 2px 4px rgba(0, 0, 0, 0.06), 0 14px 28px rgba(0, 0, 0, 0.1),
+    0 32px 56px rgba(0, 0, 0, 0.05);
 }
 
 /* --------------------------------------------------------------------------
@@ -29,8 +34,9 @@
 }
 
 .home-section-title {
-  /* 下部CTA見出し(.home-cta-title)と同サイズに統一 */
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  /* ヒーロー/下部CTAより一段小さい、各セクション共通の見出しサイズ。
+     PC幅での存在感を少し強め、セクション間のスケール差（リズム）を作る */
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
   color: var(--color-gray-900);
@@ -76,40 +82,76 @@
 }
 
 /* --------------------------------------------------------------------------
-   ヒーロー（ファーストビュー：背景画像＋白オーバーレイ）
+   見出しの青い太下線（モックA共通の視覚シグネチャ）
+   左から右に伸びるアニメーション付き。reduced-motion では常に表示のみ
+   -------------------------------------------------------------------------- */
+.rule-heading {
+  position: relative;
+  display: inline-block;
+  padding-bottom: var(--spacing-sm);
+}
+
+.rule-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--border-width-thick);
+  width: 100%;
+  background-color: var(--color-primary);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rule-heading::after {
+    transform: scaleX(0);
+    transition: transform 750ms var(--ease-out-expo);
+  }
+
+  /* 親の Reveal（.reveal--visible）が表示状態になったら下線を伸ばす */
+  .reveal--visible .rule-heading::after {
+    transform: scaleX(1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   ヒーロー（原稿用紙の罫線地紋＋「入力すると書類が組み上がる」構図）
    -------------------------------------------------------------------------- */
 
 .home-hero {
   position: relative;
   overflow: hidden;
-  min-height: 560px;
-  display: flex;
-  align-items: center;
   border-bottom: var(--border-width) solid var(--color-gray-200);
-
-  /* 背景画像（public/images/ファーストビュー.jpeg）は JSX で background-image を指定 */
-  background-color: var(--color-gray-100);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-/* 白めオーバーレイ：背景画像の上でテキストの可読性を確保する */
-.home-hero-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background-color: rgba(255, 255, 255, 0.7);
-  pointer-events: none;
+  /* ストック写真は使わず「原稿用紙の罫線」地紋のみ（既存グレートークンのみ使用） */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 39px,
+    var(--color-gray-200) 39px,
+    var(--color-gray-200) 40px
+  );
 }
 
 .home-hero-inner {
-  position: relative;
-  z-index: 2;
-  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: var(--spacing-3xl) var(--spacing-lg);
+  /* ヒーローは他セクションよりゆとりを取り「幕開け」の呼吸を作る
+     （以降のセクションは --spacing-3xl のまま据え置き、ヒーローだけ一段広くして
+     スクロール時のスケール変化＝リズムを出す） */
+  padding: calc(var(--spacing-3xl) * 1.4) var(--spacing-lg) var(--spacing-3xl);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--spacing-2xl);
+  align-items: center;
+}
+
+/* グリッドアイテムは既定で「自動の最小サイズ(min-width:auto)」を持ち、子孫の内容が
+   そのままグリッドトラックを押し広げて375pxで横スクロールの原因になるため、
+   min-width:0 を明示して打ち消す */
+.home-hero-copy,
+.home-hero-visual {
+  min-width: 0;
 }
 
 .home-hero-copy {
@@ -122,7 +164,7 @@
   line-height: 1.15;
   letter-spacing: 0.01em;
   color: var(--color-gray-900);
-  margin: 0 0 var(--spacing-lg);
+  margin: 0 0 var(--spacing-xl);
 }
 
 .home-hero-lead {
@@ -137,38 +179,403 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-md);
+}
+
+/* --------------------------------------------------------------------------
+   書類ミニチュア（doc-mini）
+   実物の SkillSheetTemplate（氏名／経歴／スキル／職務経歴 の節構成）を縮小した
+   CSSグラフィック。ヒーロー右側の「完成した書類」で使用する
+   -------------------------------------------------------------------------- */
+.doc-mini {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--home-shadow-deep);
+  padding: 9% 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 6%;
+  overflow: hidden;
+  position: relative;
+  transition: transform var(--transition-slow), box-shadow var(--transition-slow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-doc-panel:hover .doc-mini {
+    transform: translateY(-6px);
+  }
+}
+
+.doc-mini::after {
+  /* ページの角が折れたような欠け（ヘッダーロゴ・入力カードと同じモチーフの反復） */
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14%;
+  height: 10%;
+  background-color: var(--color-gray-100);
+  border-left: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.doc-mini-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6%;
+  padding-bottom: 6%;
+  border-bottom: var(--border-width) solid var(--color-gray-200);
+}
+
+.doc-mini-title {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+.doc-mini-date {
+  font-family: var(--font-family-mono);
+  font-size: 0.62em;
+  color: var(--color-gray-500);
+  white-space: nowrap;
+}
+
+.doc-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 8%;
+}
+
+.doc-mini-label,
+.doc-mini-section-label {
+  font-size: 0.68em;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.doc-mini-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10%;
+}
+
+.doc-mini-skel {
+  height: 10%;
+  min-height: 3px;
+  border-radius: 2px;
+  background-color: var(--color-gray-200);
+}
+
+.doc-mini-skel--name {
+  flex: 1;
+  background-color: var(--color-gray-300);
+}
+
+.doc-mini-skel--short {
+  width: 62%;
+}
+
+.doc-mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6%;
+}
+
+.doc-mini-tag {
+  width: 28%;
+  height: 14%;
+  min-height: 6px;
+  border-radius: var(--border-radius-sm);
+  background-color: rgba(0, 7, 245, 0.1);
+  border: var(--border-width) solid rgba(0, 7, 245, 0.2);
+}
+
+/* 配置先ごとに幅が違ってもテキスト比率が崩れないよう font-size を切り替える */
+.doc-mini--hero {
+  font-size: 15px;
+}
+
+.doc-mini--panel {
+  font-size: 11px;
+}
+
+.doc-mini--compact {
+  font-size: 9px;
+}
+
+/* --------------------------------------------------------------------------
+   ヒーロー右側:「入力すると書類が組み上がる」構図（フォーム → 書類）
+   -------------------------------------------------------------------------- */
+.hero-assembly {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: 15%;
+}
+
+/* 装飾の背後にブランド青のごく淡い光暈を置き、紙の重なりに奥行きを出す
+   （新色は使わず仕様.txt 1-9 承認済みの rgba(0, 7, 245, 0.1) をそのまま使用。
+   終点の rgba(0, 7, 245, 0) は透明なグラデーション終端のため既存同様そのまま） */
+.hero-assembly::before {
+  content: '';
+  position: absolute;
+  inset: -12% -18%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 7, 245, 0.1),
+    rgba(0, 7, 245, 0) 72%
+  );
+}
+
+/* 背後にのぞく「完成した書類」。入力カードから少し覗く位置に配置する */
+.hero-assembly-doc {
+  position: absolute;
+  top: 0;
+  right: 4%;
+  width: 46%;
+  z-index: 0;
+  transform: rotate(5deg);
+}
+
+.hero-assembly-card {
+  position: relative;
+  z-index: 2;
+  margin-top: 13%;
+}
+
+/* 入力カードと書類をつなぐ「組み上がる」矢印（インラインSVG・外部リソース無し） */
+.hero-assembly-flow {
+  position: absolute;
+  top: 6%;
+  right: 20%;
+  width: 20%;
+  z-index: 1;
+  overflow: visible;
+}
+
+.hero-flow-path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 6;
+}
+
+.hero-flow-dot {
+  fill: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flow-path {
+    animation: hero-flow-dash 1.1s linear infinite;
+  }
+
+  @keyframes hero-flow-dash {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+}
+
+/* --- ヒーロー入力カード：実物の入力画面を再現したカード --- */
+.mock-input-card-stack {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--spacing-md) 0;
+}
+
+/* 背後に重なる2枚の用紙（厚みの表現。新色は使わずグレートークンのみ） */
+.mock-input-card-stack::before,
+.mock-input-card-stack::after {
+  content: '';
+  position: absolute;
+  left: var(--spacing-md);
+  right: var(--spacing-md);
+  top: var(--spacing-md);
+  bottom: var(--spacing-md);
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+}
+
+.mock-input-card-stack::before {
+  transform: rotate(-4deg);
+  z-index: 0;
+}
+
+.mock-input-card-stack::after {
+  transform: rotate(3deg);
+  background-color: var(--color-gray-50);
+  z-index: 0;
+}
+
+.mock-input-card {
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-bg-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--home-shadow-deep);
+  padding: var(--spacing-xl);
+  transform: rotate(-1.2deg);
+  transition: transform var(--transition-slow);
+}
+
+/* ページの角が折れたような欠け（ヘッダーロゴと同じモチーフの反復） */
+.mock-input-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  background-color: var(--color-gray-100);
+  border-left: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-border);
+  border-radius: 0 0 var(--border-radius-lg) 0;
+}
+
+/* 付箋のような差し色アクセント（新色は使わず --color-accent を使用） */
+.mock-input-card-tape {
+  position: absolute;
+  top: -10px;
+  left: 36px;
+  width: 64px;
+  height: 22px;
+  background-color: var(--color-accent-light);
+  opacity: 0.85;
+  transform: rotate(-5deg);
+  z-index: 2;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mock-input-card-stack {
+    /* カーソル視差（JSでrotateX/rotateYを与える）の奥行きを出す */
+    perspective: 900px;
+  }
+
+  .mock-input-card {
+    transform: rotate(-1.2deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform var(--transition-slow);
+  }
+
+  .mock-input-card-stack:hover .mock-input-card {
+    transform: rotate(0deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+}
+
+.mock-stepper {
+  display: flex;
+  align-items: center;
   margin-bottom: var(--spacing-lg);
 }
 
-.home-hero-notes {
-  list-style: none;
+.mock-step {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-lg);
-  margin: 0;
-  padding: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex: 1;
+  min-width: 0;
 }
 
-.home-hero-notes li {
-  position: relative;
-  padding-left: 14px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+.mock-step-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  background-color: var(--color-bg-card);
+  color: var(--color-gray-500);
+  border: 2px solid var(--color-gray-300);
 }
 
-.home-hero-notes li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 6px;
-  height: 6px;
+.mock-step.is-done .mock-step-icon {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+}
+
+.mock-step.is-current .mock-step-icon {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(0, 7, 245, 0.2);
+}
+
+.mock-step-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-disabled);
+  white-space: nowrap;
+}
+
+.mock-step.is-done .mock-step-label,
+.mock-step.is-current .mock-step-label {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.mock-step-connector {
+  height: 2px;
+  flex: 0.6;
+  background-color: var(--color-gray-300);
+  margin-top: -18px;
+}
+
+.mock-step-connector.is-done {
   background-color: var(--color-primary);
 }
 
-.home-hero-visual {
+.mock-field-row {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.mock-field-row:last-child {
+  margin-bottom: 0;
+}
+
+.mock-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
   min-width: 0;
+}
+
+.mock-field-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.mock-field-input {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+
+.mock-field-input::placeholder {
+  color: var(--color-text-disabled);
 }
 
 /* --------------------------------------------------------------------------
@@ -180,22 +587,30 @@
   border-bottom: var(--border-width) solid var(--color-gray-200);
 }
 
-.home-doc-list {
-  border-top: var(--border-width) solid var(--color-gray-200);
-}
-
-.home-doc-row {
+/* 製品パネル（白い面に説明・形式バッジ・CTA＋書類ミニチュアをまとめる） */
+.home-doc-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
   align-items: center;
-  gap: var(--spacing-xl);
-  padding: var(--spacing-lg) 0;
-  border-bottom: var(--border-width) solid var(--color-gray-200);
+  gap: var(--spacing-2xl);
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--spacing-2xl);
+  transition: box-shadow var(--transition-slow);
 }
 
-.home-doc-row--disabled .home-doc-title,
-.home-doc-row--disabled .home-doc-text {
-  color: var(--color-text-disabled);
+@media (prefers-reduced-motion: no-preference) {
+  .home-doc-panel:hover {
+    box-shadow: var(--home-shadow-deep);
+  }
+}
+
+.home-doc-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
 }
 
 .home-doc-title {
@@ -207,8 +622,49 @@
 .home-doc-text {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  margin: 0;
+  margin: 0 0 var(--spacing-sm);
   line-height: var(--line-height-base);
+}
+
+.home-doc-formats {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.format-badge {
+  display: inline-block;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  border-radius: var(--border-radius-sm);
+  padding: 3px 8px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-sm);
+}
+
+.format-badge--pdf {
+  background-color: var(--color-secondary);
+}
+
+.format-badge--word {
+  background-color: #2B579A;
+}
+
+.format-badge--excel {
+  background-color: #217346;
+}
+
+/* バッジを少し持ち上げるホバー演出（傾きは入れず水平のまま） */
+@media (prefers-reduced-motion: no-preference) {
+  .format-badge {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .home-doc-formats .format-badge:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
 }
 
 .home-doc-actions {
@@ -217,14 +673,13 @@
   flex-wrap: wrap;
 }
 
-.home-doc-badge {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  color: var(--color-gray-500);
-  border: var(--border-width) solid var(--color-gray-300);
-  border-radius: var(--border-radius-sm);
-  padding: 4px 10px;
-  white-space: nowrap;
+.home-doc-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.home-doc-visual .doc-mini {
+  max-width: 190px;
 }
 
 /* --------------------------------------------------------------------------
@@ -241,7 +696,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--spacing-2xl);
   align-items: center;
-  padding: var(--spacing-2xl) 0;
+  /* 各特徴行の間を広めに取り、3行が詰まって見えないようにする */
+  padding: calc(var(--spacing-2xl) * 1.2) 0;
   border-top: var(--border-width) solid var(--color-gray-200);
 }
 
@@ -275,43 +731,444 @@
 }
 
 /* --------------------------------------------------------------------------
-   下部CTA
+   特徴1: 全形式で保存（書類ミニチュアから PDF/Word/Excel の3枚が扇状に広がる構図）
+   -------------------------------------------------------------------------- */
+.visual-allformats {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.visual-allformats-stage {
+  /* 書類ミニチュア（縦長A4比）の下から3枚のファイルカードが扇状に覗く構図。
+     固定pxではなく比率で確保し、書類がファイルカードを覆い隠さないようにする */
+  position: relative;
+  width: 72%;
+  aspect-ratio: 100 / 105;
+  transition: transform var(--transition-slow);
+}
+
+/* ホバーで扇全体がふわっと持ち上がる（カードごとの個別rotateは変えず、
+   束ねたグループごと動かすことで扇状の見た目を保つ） */
+@media (prefers-reduced-motion: no-preference) {
+  .visual-allformats:hover .visual-allformats-stage {
+    transform: translateY(-6px);
+  }
+}
+
+.visual-allformats-stage .doc-mini {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 44%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+.visual-allformats-files {
+  position: absolute;
+  inset: 0;
+}
+
+.file-card {
+  position: absolute;
+  width: 42%;
+  aspect-ratio: 3 / 4;
+  top: 46%;
+  background-color: var(--color-white);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.file-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36%;
+}
+
+.file-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22%;
+  height: 16%;
+  background-color: var(--color-bg-card);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+/* 奥の2枚（PDF/Excel）はラベルを色帯のすぐ下（上寄せ）＋外側へ寄せて、
+   手前のWordカード（下寄せ）とラベルが重ならないようにする */
+.file-card--pdf,
+.file-card--excel {
+  align-items: flex-start;
+  padding-top: 42%;
+  padding-bottom: 0;
+}
+
+.file-card--pdf {
+  left: 0%;
+  justify-content: flex-start;
+  padding-left: 14%;
+}
+
+.file-card--pdf::before {
+  background-color: var(--color-secondary);
+}
+
+.file-card--word {
+  left: 29%;
+  top: 49%;
+  z-index: 2;
+}
+
+.file-card--word::before {
+  background-color: #2B579A;
+}
+
+.file-card--excel {
+  right: 0%;
+  justify-content: flex-end;
+  padding-right: 10%;
+}
+
+.file-card--excel::before {
+  background-color: #217346;
+}
+
+.file-card-label {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-card {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.82);
+    transition: opacity 550ms var(--ease-out-expo), transform 550ms var(--ease-out-expo);
+  }
+
+  .reveal--visible .file-card--pdf {
+    transition-delay: 150ms;
+  }
+
+  .reveal--visible .file-card--word {
+    transition-delay: 260ms;
+  }
+
+  .reveal--visible .file-card--excel {
+    transition-delay: 370ms;
+  }
+
+  .reveal--visible .file-card--pdf {
+    opacity: 1;
+    transform: rotate(-9deg);
+  }
+
+  .reveal--visible .file-card--word {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+
+  .reveal--visible .file-card--excel {
+    opacity: 1;
+    transform: rotate(9deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 演出を止める場合も3枚が扇状に見える最終状態のまま静止表示する */
+  .file-card--pdf {
+    transform: rotate(-9deg);
+  }
+
+  .file-card--word {
+    transform: rotate(-2deg);
+  }
+
+  .file-card--excel {
+    transform: rotate(9deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   特徴2: 無料・営業無し（営業メールが来ない受信箱の空状態＋¥0）
+   -------------------------------------------------------------------------- */
+.visual-inbox {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+
+.inbox-frame {
+  width: 100%;
+  background-color: var(--color-white);
+  border: var(--border-width) solid var(--color-border-light);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--home-shadow-deep);
+  overflow: hidden;
+}
+
+.inbox-frame-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 var(--spacing-md);
+  background-color: var(--color-gray-100);
+  border-bottom: var(--border-width) solid var(--color-border-light);
+}
+
+.inbox-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-gray-300);
+}
+
+.inbox-empty {
+  padding: var(--spacing-2xl) var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.inbox-empty-number {
+  font-family: var(--font-family-mono);
+  font-size: clamp(3.2rem, 6vw, 4.6rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+.inbox-empty-note {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-gray-500);
+  margin: 0;
+}
+
+.price-tag {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   特徴3: 並び替え簡単（実物の職務経歴カードに近い行が実際に入れ替わる）
+   -------------------------------------------------------------------------- */
+.visual-career {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.career-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background-color: rgba(74, 159, 110, 0.1);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-sm) var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.career-row-reorder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.career-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  background-color: var(--color-white);
+  cursor: default;
+}
+
+.career-row-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--border-radius-full);
+  flex-shrink: 0;
+}
+
+.career-row-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.career-row-period {
+  font-family: var(--font-family-mono);
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 「クリック1つで入れ替わる」ことを示すデモのため繰り返し再生する（モックA準拠）。 */
+  .reveal--visible .career-row--a {
+    animation: career-swap-a 4.5s var(--ease-out-expo) 500ms infinite;
+  }
+
+  .reveal--visible .career-row--b {
+    animation: career-swap-b 4.5s var(--ease-out-expo) 500ms infinite;
+  }
+
+  @keyframes career-swap-a {
+    0%, 35% {
+      transform: translateY(0);
+    }
+    50%, 85% {
+      transform: translateY(calc(100% + var(--spacing-md)));
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes career-swap-b {
+    0%, 35% {
+      transform: translateY(0);
+    }
+    50%, 85% {
+      transform: translateY(calc(-100% - var(--spacing-md)));
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   下部CTA（全幅ダーク背景の締めくくり）
    -------------------------------------------------------------------------- */
 
 .home-cta {
-  padding: var(--spacing-3xl) 0;
+  position: relative;
+  /* 本編の締めくくりとして、他セクションより余白を広く取り「最後の一押し」を強調する */
+  padding: calc(var(--spacing-3xl) * 1.5) 0;
+  background-color: var(--color-gray-900);
+  color: var(--color-white);
+  overflow: hidden;
 }
 
-.home-cta-inner {
-  text-align: left;
+/* 上端の3色帯。スクロールで伸びてきて「本編の締めくくり」を示す */
+.home-cta::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary), var(--color-primary));
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-cta::before {
+    transform: scaleX(0);
+    transition: transform 900ms var(--ease-out-expo);
+  }
+
+  /* セクションがビューポートに入り Reveal が visible になったら伸ばす */
+  .home-cta.reveal--visible::before {
+    transform: scaleX(1);
+    /* 伸びきった後に1回だけ脈打たせる */
+    animation: cta-bar-pulse 700ms ease-out 900ms 1;
+  }
+
+  @keyframes cta-bar-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(0, 7, 245, 0.2);
+    }
+    60% {
+      box-shadow: 0 0 0 8px rgba(0, 7, 245, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(0, 7, 245, 0);
+    }
+  }
 }
 
 .home-cta .home-eyebrow {
-  margin-bottom: var(--spacing-md);
+  color: var(--color-gray-400);
 }
 
-/* 見出しとボタンを横並び（見出し左端は home-section-inner の左padで他セクションと揃う） */
-.home-cta-row {
+.home-cta-inner {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2xl);
+  text-align: center;
+  gap: var(--spacing-xl);
+  max-width: 820px;
 }
 
 .home-cta-title {
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
   font-weight: var(--font-weight-bold);
-  line-height: 1.4;
+  line-height: 1.35;
+  color: var(--color-white);
   margin: 0;
-  /* 長い見出しは折り返してボタンの領域を確保する */
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .home-cta-actions {
-  justify-content: flex-start;
-  margin-bottom: 0;
-  flex-shrink: 0;
+  justify-content: center;
+}
+
+.home-cta .home-btn--ghost {
+  color: var(--color-white);
+  border-color: var(--color-gray-500);
+}
+
+.home-cta .home-btn--ghost:hover {
+  border-color: var(--color-white);
 }
 
 /* --------------------------------------------------------------------------
@@ -319,13 +1176,15 @@
    -------------------------------------------------------------------------- */
 
 @media (max-width: 900px) {
-  .home-hero {
-    min-height: 480px;
-  }
-
   .home-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
     padding-top: var(--spacing-2xl);
     padding-bottom: var(--spacing-2xl);
+  }
+
+  /* 1カラム時はコピー→装飾の順のまま、装飾の最大幅だけ抑える */
+  .hero-assembly {
+    max-width: 420px;
   }
 
   .home-feature {
@@ -348,20 +1207,53 @@
     margin-bottom: var(--spacing-xl);
   }
 
-  .home-doc-row {
+  .home-doc-panel {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--spacing-md);
+    padding: var(--spacing-xl);
+  }
+
+  .home-doc-visual {
+    order: -1;
+  }
+
+  .home-doc-visual .doc-mini {
+    max-width: 150px;
   }
 
   .home-hero-actions .home-btn {
     width: 100%;
   }
 
-  /* CTAは縦積みにして見出し→ボタンの順に */
-  .home-cta-row {
+  /* 375px付近ではヒーローの「組み上がる」構図の比率を少し詰めて、
+     書類ミニチュアと入力カードの重なりが窮屈にならないようにする */
+  .hero-assembly {
+    padding-top: 18%;
+  }
+
+  .hero-assembly-card {
+    margin-top: 15%;
+  }
+
+  /* 入力カードの姓/名などは縦積みにする */
+  .mock-field-row {
+    flex-direction: column;
+  }
+
+  .mock-stepper {
+    overflow-x: auto;
+    /* 4項目が窮屈にならない最小幅を確保する（本物の StepIndicator の
+       .step-list { min-width: 600px } と同じ考え方）。
+       これが無いとラベルがフレックスアイテムより広くなって左端が
+       スクロールコンテナの外に出て欠ける */
+    min-width: 400px;
+    padding: 0 2px;
+  }
+
+  /* CTAのボタンは縦積みにする */
+  .home-cta-actions {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--spacing-lg);
+    width: 100%;
   }
 
   .home-docs,
@@ -369,5 +1261,13 @@
   .home-cta {
     padding-top: var(--spacing-2xl);
     padding-bottom: var(--spacing-2xl);
+  }
+}
+
+@media (max-width: 480px) {
+  .home-hero-inner,
+  .home-cta .home-section-inner {
+    padding-left: var(--spacing-md);
+    padding-right: var(--spacing-md);
   }
 }
