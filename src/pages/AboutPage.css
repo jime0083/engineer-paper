@@ -1,0 +1,107 @@
+/* ==========================================================================
+   AboutPage - 運営者情報ページ（/about/）
+   GuidePage.css / LegalPage.css と同じトークン・考え方で統一感を揃える
+   ========================================================================== */
+
+.about-page {
+  padding: var(--spacing-xl) var(--spacing-md);
+  min-height: 100vh;
+  background-color: var(--color-gray-50);
+}
+
+.about-page-container {
+  max-width: 800px;
+  margin: 0 auto;
+  background-color: var(--color-bg-card);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--spacing-2xl);
+}
+
+.about-page-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--spacing-xl) 0;
+  text-align: center;
+}
+
+.about-page-list {
+  margin: 0;
+}
+
+.about-page-item {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 0;
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
+.about-page-item:first-child {
+  border-top: 1px solid var(--color-gray-200);
+}
+
+.about-page-term {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.about-page-desc {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+  margin: 0;
+}
+
+.about-page-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.about-page-link:hover {
+  color: var(--color-primary-dark);
+}
+
+.about-page-back {
+  text-align: center;
+  margin-top: var(--spacing-2xl);
+  padding-top: var(--spacing-xl);
+  border-top: 1px solid var(--color-gray-200);
+}
+
+.about-page-back-link {
+  display: inline-block;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: var(--color-gray-100);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  border-radius: var(--border-radius-md);
+  font-size: var(--font-size-base);
+  transition: background-color var(--transition-fast);
+}
+
+.about-page-back-link:hover {
+  background-color: var(--color-gray-200);
+}
+
+@media screen and (max-width: 720px) {
+  .about-page {
+    padding: var(--spacing-lg) var(--spacing-sm);
+  }
+
+  .about-page-container {
+    padding: var(--spacing-lg);
+  }
+
+  .about-page-title {
+    font-size: var(--font-size-xl);
+  }
+
+  .about-page-item {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-xs);
+  }
+}

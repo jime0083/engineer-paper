@@ -1,16 +1,21 @@
 import TermsPage from '../pages/TermsPage';
 import PrivacyPage from '../pages/PrivacyPage';
+import GuidePage from '../pages/GuidePage';
+import AboutPage from '../pages/AboutPage';
+import ContactUsPage from '../pages/ContactUsPage';
 
 /**
  * 公開ページ（通常URLで中身入りHTMLとして配信するページ）の一覧。
  * HashRouter の外（App.js の最上位）で location.pathname を見て振り分けるために使う。
  *
  * path は PUBLIC_URL を除いた・末尾スラッシュ無しの形式で書く（normalizePathname の戻り値と揃える）。
- * 27.2（/guide）・27.3（/about, /contact）でページを追加する際は、この配列に追記するだけでよい。
  */
 export const PUBLIC_PAGES = [
   { path: '/terms', Component: TermsPage },
   { path: '/privacy', Component: PrivacyPage },
+  { path: '/guide', Component: GuidePage },
+  { path: '/about', Component: AboutPage },
+  { path: '/contact', Component: ContactUsPage },
 ];
 
 /**

@@ -5,6 +5,7 @@ import { readJsonFile, validateLoadedData, migrateData } from '../utils/fileHand
 import Alert from '../components/common/Alert';
 import Reveal from '../components/common/Reveal';
 import Modal from '../components/common/Modal';
+import HomeLeadText from '../components/common/HomeLeadText';
 import './HomePage.css';
 
 const LOAD_CONFIRM_TEXT =
@@ -143,10 +144,7 @@ function HomePage() {
               </span>
             </Reveal>
             <Reveal as="p" className="home-hero-lead" delay={200}>
-              一度作れば ボタン1つで PDF・Word・Excel すべての形式で保存。
-              <br />
-              会社や営業ごとに違うフォーマットに合わせて作り直す手間をなくします。
-              無料・登録不要 転職の営業もありません。
+              <HomeLeadText />
             </Reveal>
 
             <Reveal className="home-hero-actions" delay={300}>

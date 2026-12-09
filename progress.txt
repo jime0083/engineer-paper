@@ -621,11 +621,14 @@
        Footer.js/TermsPage.js/PrivacyPage.js（Link→${process.env.PUBLIC_URL}/... の<a>に変更）・e2e/static-server.js（冒頭コメント更新）・
        e2e/public-pages.spec.js（新規E2E）。npm run build（警告ゼロ）・CI=true npm test・npm run e2e 全てグリーン。
        ※ engineer-paper-review のレビュー待ち
-- [ ] 27.2 書き方ページ /guide/（担当: impl）
+- [x] 27.2 書き方ページ /guide/（担当: impl）✅ 2026-12-10 レビューPASS
   内容: 既存 SkillSheetGuide を流用した独立ページ＋作成CTA（新しい文章は書かない）
   完了条件: ①/guide/ に既存ガイド・FAQが表示 ②作成CTAで #/step/1 へ ③375pxで収まる
-- [ ] 27.3 運営者情報 /about/ ＋ 問い合わせ /contact/（担当: impl）※開始前確認: manual-work W6.1 完了必須
+- [x] 27.3 運営者情報 /about/ ＋ 問い合わせ /contact/（担当: impl）✅ 2026-12-10 レビューPASS（リンク文字をユーザー承認の文言に差し替え）※開始前確認: manual-work W6.1 完了必須
   完了条件: ①requirements.md §4-3 の表示項目どおり ②フォームが別タブで開く ③URL未設定時ボタン非表示（テストで確認）
+- [ ] 27.3b 利用規約・プライバシーポリシーの title/description とトップの description（担当: impl）
+  内容: requirements.md §4-2b のとおり、TermsPage・PrivacyPage の useEffect で title と meta description を設定し、public/index.html の meta description をトップ用の承認済み文言に変更する（27.2 の実装担当が、どのタスクにも入っていない差分として報告。2026-12-10 追加）
+  完了条件: ①/terms/・/privacy/・/ の title と description が §4-2b どおり ②本文は変更なし ③build 警告ゼロ・Jest・e2e グリーン
 - [ ] 27.4 ナビ/フッター導線＋sitemap.xml＋robots.txt（担当: impl）
   完了条件: ①全公開ページへフッター（とデザイン案どおりのナビ）から到達できる
            ②sitemap.xml に6URLが新ドメイン基準で記載 ③robots.txt に Sitemap 行

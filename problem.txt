@@ -824,6 +824,55 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
   - 公開ページ一覧を src/config/publicPages.js に集約（27.2/27.3 で /guide /about /contact を追加する際はここに追記）
   - Footer・TermsPage・PrivacyPage の react-router <Link> を `${process.env.PUBLIC_URL}/...` への <a> に置き換え
   - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false・npm run e2e（e2e/public-pages.spec.js を新規追加）全てグリーン
+- 2026-12-10 progress.txt 27.2 実装完了・レビュー待ち
+  - /guide/ を通常URL（HashRouter の外、PublicLayout 配下）で表示できるようにした（src/pages/GuidePage.js を新規追加、
+    src/config/publicPages.js の PUBLIC_PAGES に追記）
+  - 既存の src/components/common/SkillSheetGuide.js に showTitle・withWrapper の2propを追加し、
+    GuidePage では showTitle=false（h1 との見出し重複を避ける）・withWrapper=false（広告枠の二重表示を避ける）で呼び出し。
+    文言は一切変更していない。MainLayout からの既存呼び出し（step/1〜8下部）は prop省略のため従来どおりの表示（h2 あり・広告枠あり）
+  - SkillSheetGuide内の tip画像（tip1/tip2/tip5.png）の src を相対パス "./images/..." から
+    `${process.env.PUBLIC_URL}/images/...` に変更。/ 配下（step系）では従来どおり表示され、/guide/ のように
+    実際のpathnameがルート以外のページでも正しく /images/配下を指すようになった（原因：相対パスは実際の
+    URLパス名からの相対解決になるため、/guide/ では ./images/ が /guide/images/ を指してしまい404になっていた）
+  - 作成CTA「無料でスキルシートを作成」は、FormContext（src/context/FormContext.js）がuseReducerのみで
+    localStorage/sessionStorage等の永続化を一切行っていないことをコード確認した上で、Footer等の既存の公開ページ内リンクと
+    同じ方式（react-routerのLinkではなく `${process.env.PUBLIC_URL}/#/step/1` への素の<a>タグ、フルページ遷移）で実装。
+    公開ページはFormProvider/HashRouterの外にあるため、このリンクのクリックは常にブラウザのフルナビゲーション
+    （ドキュメントの再読み込み）になり、FormProviderがinitialFormDataで再マウントされるため、
+    resetData()を呼ばなくても入力データは自動的に初期状態になる
+  - e2e/public-pages.spec.js に /guide/ の表示・CTA遷移・375px横スクロール無しのテストを追加
+  - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false・npm run e2e（20 passed, 2 skipped）全てグリーン
+- 2026-12-10 progress.txt 27.3 実装完了・レビュー待ち
+  - /about/（src/pages/AboutPage.js・AboutPage.css を新規追加）: 「サービス名」スキルシートメーカー／
+    「運営者」jime0083／「サービス概要」／「お問い合わせ」への `${process.env.PUBLIC_URL}/contact/` リンクを
+    dl（定義リスト）で表示。「サービス概要」はトップ（HomePage）のヒーローリード文（現行）を1文字も変えずに使うため、
+    文言を src/components/common/HomeLeadText.js に切り出し、HomePage.js と AboutPage.js の両方から参照する
+    （HomePage側は home-hero-lead 内のインライン文言を <HomeLeadText /> に置き換えただけで、見た目・DOM構造は変化なし。
+    HomePage.test.js に .home-hero-lead の textContent が従来と1文字も変わっていないことを確認する回帰テストを追加）
+  - /contact/（src/pages/ContactUsPage.js・ContactUsPage.css を新規追加。既存の src/pages/ContactPage.js は
+    入力ステップ3「連絡先」画面で別物のため、ファイル名はContactUsPageにして衝突を避けた）: 説明1行＋
+    「お問い合わせフォームを開く」ボタン（target="_blank" rel="noopener noreferrer"）。フォームURLは
+    src/config/contactFormConfig.js の CONTACT_FORM_URL 定数に1か所に集約し、空文字のときはボタン自体を
+    レンダリングしない（CONTACT_FORM_URL && (...) で分岐）
+  - src/config/publicPages.js の PUBLIC_PAGES に /about・/contact を追記（App.js 側の変更は不要。
+    LegacyPublicRedirect 用ルートも PUBLIC_PAGES を元に自動生成されるため影響なし）
+  - テスト: src/pages/AboutPage.test.js（表示項目・サービス概要の文言一致・問い合わせリンクのhref）、
+    src/pages/ContactUsPage.test.js（フォームURL設定時の表示・target/rel）、
+    src/pages/ContactUsPage.noFormUrl.test.js（jest.mock で CONTACT_FORM_URL を空文字にしてボタン非表示を確認。
+    jest.mock はファイル単位の静的モックのため、設定値ごとにテストファイルを分けた）
+  - e2e/public-pages.spec.js に /about/・/contact/ の表示・375px横スクロール無し・/about/→/contact/遷移・
+    フォームボタンがcontext.waitForEvent('page')で新しいタブ（popup）として開くこと（フォーム送信は行わない）
+    のテストを追加
+  - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（28 passed, 4 skipped）全てグリーン
+- 2026-12-10 progress.txt 27.3 レビューPASS後の文言修正・完了
+  - /about/ の「お問い合わせ」欄のリンク文字が未承認の文言（「お問い合わせページはこちら」）だったため、
+    ユーザー承認済みの文言「お問い合わせフォーム」に修正（requirements.md §4-2b に記録済み。リンク先
+    `${process.env.PUBLIC_URL}/contact/` は変更なし）
+  - 修正ファイル: src/pages/AboutPage.js・src/pages/AboutPage.test.js・e2e/public-pages.spec.js（古い文言を
+    検査していた箇所を新しい文言に合わせた）。他のファイルは変更していない
+  - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（28 passed, 4 skipped）全てグリーン
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）

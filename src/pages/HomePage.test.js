@@ -79,3 +79,20 @@ describe('ファイル読み込み前の確認ダイアログ', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
+
+// ヒーローのリード文は AboutPage（運営者情報）の「サービス概要」と HomeLeadText コンポーネントで
+// 共有している（progress.txt 27.3）。共有後もトップの表示が1文字も変わっていないことを確認する。
+const EXPECTED_HERO_LEAD_TEXT =
+  '一度作れば ボタン1つで PDF・Word・Excel すべての形式で保存。' +
+  '会社や営業ごとに違うフォーマットに合わせて作り直す手間をなくします。' +
+  ' 無料・登録不要 転職の営業もありません。';
+
+describe('ヒーローのリード文（AboutPageと共有）', () => {
+  test('リード文の表示テキストが従来と1文字も変わっていない', () => {
+    renderHomePage();
+
+    const leadElement = document.querySelector('.home-hero-lead');
+    expect(leadElement).not.toBeNull();
+    expect(leadElement.textContent).toBe(EXPECTED_HERO_LEAD_TEXT);
+  });
+});

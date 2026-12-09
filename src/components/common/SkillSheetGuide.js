@@ -6,16 +6,26 @@ import './SkillSheetGuide.css';
  * スキルシートの書き方ガイドコンポーネント
  * 全ページの下部に常時表示される有用なコンテンツ
  * main-bodyと同じflex構造（広告+コンテンツ+広告）を使用
+ *
+ * props:
+ * - showTitle: true の場合のみ内部の見出し（h2「スキルシートの書き方」）を表示する。
+ *   /guide/（GuidePage）のように呼び出し側が同じ文言の h1 を既に出している場合は
+ *   false を指定して見出しの重複を避ける（文言自体は変更しない）
+ * - withWrapper: true の場合は従来どおり広告枠を含む outer セクション
+ *   （skill-sheet-guide / skill-sheet-guide-body / AdPlaceholder）で囲む。
+ *   false の場合はコンテンツ部分のみを返す（呼び出し側が既に広告枠・カードを
+ *   用意している /guide/ での埋め込み表示用）
  */
-function SkillSheetGuide() {
-  return (
-    <section className="skill-sheet-guide">
-      <div className="skill-sheet-guide-body">
-        <AdPlaceholder position="left" />
-        <div className="skill-sheet-guide-container">
-          <h2 className="skill-sheet-guide-title">スキルシートの書き方</h2>
+function SkillSheetGuide({ showTitle = true, withWrapper = true }) {
+  const titleElement = showTitle ? (
+    <h2 className="skill-sheet-guide-title">スキルシートの書き方</h2>
+  ) : null;
 
-          <div className="skill-sheet-guide-content">
+  const content = (
+    <>
+      {titleElement}
+
+      <div className="skill-sheet-guide-content">
           <div className="guide-section">
             <h3 className="guide-section-title">スキルシートとは？</h3>
             <p className="guide-section-text">
@@ -30,7 +40,7 @@ function SkillSheetGuide() {
             <div className="guide-tips">
               <div className="guide-tip-wrapper">
                 <div className="guide-tip-image">
-                  <img src="./images/tip1.png" alt="具体的な数値を入れる例" />
+                  <img src={`${process.env.PUBLIC_URL}/images/tip1.png`} alt="具体的な数値を入れる例" />
                 </div>
                 <div className="guide-tip">
                   <div className="guide-tip-number">1</div>
@@ -46,7 +56,7 @@ function SkillSheetGuide() {
 
               <div className="guide-tip-wrapper">
                 <div className="guide-tip-image">
-                  <img src="./images/tip2.png" alt="担当した役割を明確にする例" />
+                  <img src={`${process.env.PUBLIC_URL}/images/tip2.png`} alt="担当した役割を明確にする例" />
                 </div>
                 <div className="guide-tip">
                   <div className="guide-tip-number">2</div>
@@ -87,7 +97,7 @@ function SkillSheetGuide() {
 
               <div className="guide-tip-wrapper">
                 <div className="guide-tip-image">
-                  <img src="./images/tip5.png" alt="自己PRは具体的にする例" />
+                  <img src={`${process.env.PUBLIC_URL}/images/tip5.png`} alt="自己PRは具体的にする例" />
                 </div>
                 <div className="guide-tip">
                   <div className="guide-tip-number">5</div>
@@ -132,8 +142,19 @@ function SkillSheetGuide() {
               </div>
             </div>
           </div>
-        </div>
-        </div>
+      </div>
+    </>
+  );
+
+  if (!withWrapper) {
+    return content;
+  }
+
+  return (
+    <section className="skill-sheet-guide">
+      <div className="skill-sheet-guide-body">
+        <AdPlaceholder position="left" />
+        <div className="skill-sheet-guide-container">{content}</div>
         <AdPlaceholder position="right" />
       </div>
     </section>
