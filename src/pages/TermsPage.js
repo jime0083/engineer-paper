@@ -10,7 +10,7 @@ function TermsPage() {
     <div className="legal-page">
       <div className="legal-container">
         <h1 className="legal-title">利用規約</h1>
-        <p className="legal-updated">最終更新日: 2026年3月3日</p>
+        <p className="legal-updated">最終更新日: 2026年12月10日</p>
 
         <div className="legal-content">
           <section className="legal-section">

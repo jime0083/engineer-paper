@@ -52,6 +52,7 @@
   - ボタン: 「同意してファイルを選ぶ」（押すとファイル選択を開く）／「キャンセル」（閉じるだけ）
   - Esc キー・背景クリックでも閉じる（キャンセルと同じ）。キーボードで操作できる
 - 利用規約 第7条（免責事項）に追加: 「ユーザーが本サービス以外で作成または編集したファイルを読み込んだことにより生じた損害について、運営者は一切の責任を負いません。」
+- 利用規約の最終更新日は、この追記を公開する日（2026年12月10日）に更新する（2026-12-10 ユーザー決定）
 
 ### 3-2. トップページ画面仕様
 
@@ -83,7 +84,15 @@
   - 旧URL https://jime0083.github.io/engineer-paper/ は新URLへ転送する（engineer-paper の gh-pages に転送ページを置く）
   - ブラウザ内の入力データは同一オリジン（jime0083.github.io）のため移設の影響を受けない
 - ads.txt: ルートに設置（AdSense 画面に表示される行と一致させる）
-- 公開ページを通常URLの中身入りHTMLとして書き出す（方式は Phase 26 の検証タスクで決定しユーザーに報告）
+- 公開ページを通常URLの中身入りHTMLとして書き出す（方式は 2026-12-10 決定。Phase 26.1 の検証結果）
+  - ルーティング: HashRouter は維持。App.js の最上位で location.pathname（PUBLIC_URL を除き末尾スラッシュを正規化）を判定し、
+    /guide /about /contact /terms /privacy は HashRouter の外で各ページを表示する。それ以外は従来どおり HashRouter
+  - 書き出し: postbuild で、Node の http の一時サーバー＋Playwright で各公開ページを描画し build/<path>/index.html に保存（新規ライブラリなし）
+  - title / meta description: 各公開ページで useEffect により書き換える
+  - パス: package.json の homepage を実際の配信場所と同じ絶対パスにする。Phase 27 の最初に "/" に変更する（2026-12-10 ユーザー決定・案A）。
+    以後 Phase 28.4 のルート移設まで、現行URL（/engineer-paper/）への公開は行わない
+  - リンク: 公開ページのリンクは `${process.env.PUBLIC_URL}/...` で書く。先頭スラッシュだけの絶対パスや react-router の <Link> は公開ページで使わない
+  - 制約: homepage と配信場所が一致しないと静的ファイル・画像が404になる。npm start の URL も homepage に応じて変わる
   - 対象: / , /guide/ , /about/ , /contact/ , /terms/ , /privacy/
   - 入力系（#/step/1〜10, #/preview）は現行のハッシュURLのまま
   - 旧 #/terms・#/privacy は新URLへ転送
