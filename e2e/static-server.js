@@ -4,7 +4,8 @@
  * build/ ディレクトリを配信するだけの依存なし静的サーバー。
  * Node 標準の http / fs / path のみを使用する（新規ライブラリを追加しないため）。
  *
- * - package.json は "homepage": "." のためアセットは相対パスで参照される
+ * - package.json は "homepage": "/" のためアセットは絶対パス（ルート基準）で参照される。
+ *   このサーバーも build/ の内容をそのままルート（/）で配信する
  * - public/images に日本語ファイル名があるため、リクエストパスは decodeURIComponent してから解決する
  * - build/ 外へのパストラバーサルを防ぐ（解決後のパスが build/ 配下であることを確認する）
  * - 存在しないパスは build/index.html を返す（HashRouter の SPA のため）

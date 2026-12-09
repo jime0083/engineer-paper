@@ -605,12 +605,22 @@
 
 ## Phase 27: 公開ページの追加 ※problem.txt 問題#16 ※開始前確認: 26.2 完了必須
 ================================================================================
-- [ ] 27.0 package.json の homepage を "/" に変更（担当: impl）※開始前確認: 25b.4・26c.1 完了必須（以後 28.4 まで現行URLへ公開しない）
+- [x] 27.0 package.json の homepage を "/" に変更（担当: impl）✅ 2026-12-10 レビューPASS※開始前確認: 25b.4・26c.1 完了必須（以後 28.4 まで現行URLへ公開しない）
   内容: homepage を "." から "/" に変更。ローカルE2E（e2e/static-server.js はルート配信）でトップ・入力画面・画像が表示されることを確認
   完了条件: ①build/index.html の静的ファイル参照が /static/... ②ロゴ（PUBLIC_URL 使用）が表示される ③build 警告ゼロ・Jest・e2e グリーン
-- [ ] 27.1 公開ページの通常URL表示＋旧ハッシュURL転送（担当: impl）
-  内容: /terms/ /privacy/ を通常URLで表示できるようにし、旧 #/terms #/privacy から転送
-  完了条件: ①ローカルビルドで /terms/ /privacy/ が表示 ②旧ハッシュURLが転送される ③#/step/1 等が従来どおり動く
+  ※2026-12-10 追記（26.1 の検証結果・requirements.md §4-2）: Phase 27 全体の実装規約
+    - 公開ページの判定は App.js の最上位で location.pathname により行い、公開ページは HashRouter の外で表示する
+    - 公開ページ内のリンク・画像は `${process.env.PUBLIC_URL}/...` で書く。先頭スラッシュだけの絶対パスと react-router の <Link> は使わない
+    - TermsPage / PrivacyPage の既存の <Link to="/"> は、公開ページで表示するとエラーになるので <a> に置き換える
+    - 27.5 の postbuild は、描画した HTML を保存するだけでよい（./ → ../ の置換は不要）
+- [x] 27.1 公開ページの通常URL表示＋旧ハッシュURL転送（担当: impl）✅ 2026-12-10 レビューPASS
+  内容: /terms/ /privacy/ を通常URLで表示できるようにし、旧 #/terms #/privacy から転送。e2e/static-server.js 冒頭の古いコメント（homepage "." の記述）も実態に合わせて更新する
+  完了条件: ①ローカルビルドで /terms/ /privacy/ が表示（e2e/static-server.js は存在しないパスに index.html を返すので、それで確認する） ②旧ハッシュURLが転送される ③#/step/1 等が従来どおり動く ④公開ページのリンクが `${process.env.PUBLIC_URL}/...` で書かれている
+  実装: src/config/publicPages.js（公開ページ一覧＋pathname正規化）・src/components/layout/PublicLayout.js（Router/Provider外用の最小レイアウト）・
+       src/components/common/LegacyPublicRedirect.js（旧ハッシュURL転送）・App.js（最上位でwindow.location.pathname判定）・
+       Footer.js/TermsPage.js/PrivacyPage.js（Link→${process.env.PUBLIC_URL}/... の<a>に変更）・e2e/static-server.js（冒頭コメント更新）・
+       e2e/public-pages.spec.js（新規E2E）。npm run build（警告ゼロ）・CI=true npm test・npm run e2e 全てグリーン。
+       ※ engineer-paper-review のレビュー待ち
 - [ ] 27.2 書き方ページ /guide/（担当: impl）
   内容: 既存 SkillSheetGuide を流用した独立ページ＋作成CTA（新しい文章は書かない）
   完了条件: ①/guide/ に既存ガイド・FAQが表示 ②作成CTAで #/step/1 へ ③375pxで収まる

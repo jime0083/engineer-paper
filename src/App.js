@@ -1,7 +1,9 @@
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { FormProvider } from './context/FormContext';
 import MainLayout from './components/layout/MainLayout';
+import PublicLayout from './components/layout/PublicLayout';
 import ScrollToTop from './components/common/ScrollToTop';
+import LegacyPublicRedirect from './components/common/LegacyPublicRedirect';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
 import AddressPage from './pages/AddressPage';
@@ -14,11 +16,23 @@ import CreationDatePage from './pages/CreationDatePage';
 import ConfirmPage from './pages/ConfirmPage';
 import CompletePage from './pages/CompletePage';
 import PreviewPage from './pages/PreviewPage';
-import TermsPage from './pages/TermsPage';
-import PrivacyPage from './pages/PrivacyPage';
+import { PUBLIC_PAGES, findPublicPage } from './config/publicPages';
 import './App.css';
 
 function App() {
+  // 公開ページ（/terms, /privacy など。requirements.md §4-2）は HashRouter の外で、
+  // 通常URLの中身入りHTMLとして表示する。それ以外（トップ・入力ステップ等）は従来どおり HashRouter。
+  const publicPage = findPublicPage(window.location.pathname);
+
+  if (publicPage) {
+    const { Component } = publicPage;
+    return (
+      <PublicLayout>
+        <Component />
+      </PublicLayout>
+    );
+  }
+
   return (
     <FormProvider>
       <HashRouter>
@@ -37,8 +51,14 @@ function App() {
           <Route path="/step/9" element={<ConfirmPage />} />
           <Route path="/step/10" element={<CompletePage />} />
           <Route path="/preview" element={<PreviewPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
+          {/* 旧ハッシュURL（#/terms, #/privacy）は通常URLの公開ページへ転送する */}
+          {PUBLIC_PAGES.map(({ path }) => (
+            <Route
+              key={path}
+              path={path}
+              element={<LegacyPublicRedirect to={`${process.env.PUBLIC_URL}${path}/`} />}
+            />
+          ))}
         </Routes>
         </MainLayout>
       </HashRouter>

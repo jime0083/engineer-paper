@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import './LegalPage.css';
 
 /**
@@ -174,9 +173,9 @@ function PrivacyPage() {
         </div>
 
         <div className="legal-back">
-          <Link to="/" className="legal-back-link">
+          <a href={`${process.env.PUBLIC_URL}/`} className="legal-back-link">
             トップページに戻る
-          </Link>
+          </a>
         </div>
       </div>
     </div>

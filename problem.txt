@@ -815,7 +815,15 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
 - ※ 審査通過は保証できない。通過可能性を高める対策である
 
 ### ステータス
-- 未着手（要件定義完了 2026-12-07）
+- 進行中（要件定義完了 2026-12-07）
+- 2026-12-10 progress.txt 27.0 実装完了・レビューPASS（homepage を "/" に変更）
+- 2026-12-10 progress.txt 27.1 実装完了・レビュー待ち
+  - /terms/ /privacy/ を通常URL（HashRouter の外）で表示できるようにした
+  - 旧ハッシュURL（#/terms, #/privacy）は HashRouter 内の Route（LegacyPublicRedirect）で
+    window.location.replace により新URLへ転送するようにした
+  - 公開ページ一覧を src/config/publicPages.js に集約（27.2/27.3 で /guide /about /contact を追加する際はここに追記）
+  - Footer・TermsPage・PrivacyPage の react-router <Link> を `${process.env.PUBLIC_URL}/...` への <a> に置き換え
+  - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false・npm run e2e（e2e/public-pages.spec.js を新規追加）全てグリーン
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）
