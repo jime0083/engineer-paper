@@ -93,7 +93,8 @@
 ================================================================================
 
 ### W6.1 問い合わせ用 Googleフォームの作成とURL共有
-- [ ] Googleフォームで問い合わせフォーム（例: お名前・メールアドレス・内容）を作成し、回答用URLを共有
+- [x] Googleフォームで問い合わせフォーム（例: お名前・メールアドレス・内容）を作成し、回答用URLを共有 ✅ 2026-12-10
+  URL: https://docs.google.com/forms/d/e/1FAIpQLSeKL4OqoBMbmy6VhMylu8LiSg5bjbmZNYIoXDniSIyhSRqHyQ/viewform?usp=publish-editor
 - 最終ライン: progress.txt 27.3 開始前
 
 ### W6.2 AdSense の不承認理由と ads.txt 推奨行の確認・共有

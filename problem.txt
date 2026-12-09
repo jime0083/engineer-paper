@@ -1299,8 +1299,38 @@ react-router-dom の内部依存ではなく無関係な別パッケージであ
 
 ### 修正計画
 - 案: 囲みの背景を、既存の薄い青 rgba(0, 7, 245, 0.1)（仕様.txt 1-9 に記載済み）に変更する。新しい色は使わない
-- ユーザーに確認してから progress.txt に切り出す
+- 2026-12-10 ユーザー承認。progress.txt Phase 26c（26c.1）に切り出し済み
+
+### 実装前の再検証で発覚した矛盾（2026-12-10）
+- 背景を rgba(0, 7, 245, 0.1) に変更した場合、.legal-important の直接の下地（.legal-container、background:
+  var(--color-bg-card) #F7F8FF）と合成すると実色は rgb(222, 224, 254)。
+- 当初方針どおり文字色を変えずに本文色 var(--color-text-secondary)（#666666）のままだと、
+  WCAG公式の算出式（sRGBの相対輝度→コントラスト比）で **4.43:1 となり AA(4.5:1)未達**。
+  「重要:」strong（var(--color-primary) #0007F5）は 6.90:1 で達成。
+- 実装担当・メインエージェント双方で同じ値（4.43:1）を算出し一致を確認。
+- ユーザー判断: 案b「囲みの中の本文色のみ var(--color-text-primary)（#333333）に変更する」を採用
+  （「重要:」strongと左のborder-leftは変えない）。requirements.md §4-2・progress.txt 26c.1 を更新済み。
+
+### 修正内容（2026-12-10 実装・検証済み）
+- src/pages/LegalPage.css
+  - .legal-important の background-color を var(--color-primary-light) → rgba(0, 7, 245, 0.1) に変更
+  - 新規セレクタ `.legal-section .legal-important { color: var(--color-text-primary); }` を追加
+    （.legal-section p の指定度(0,1,1)より高い(0,2,0)にして、囲みの中の本文だけ色を上書き。
+    ほかの段落・ページには影響しない。border-left・strongの色は変更なし）
+- 対象は src/pages/PrivacyPage.js の1箇所のみ（grep で .legal-important の使用箇所を確認済み）
+
+### 検証結果
+- ローカルビルド（build/）を静的配信し、Playwright で #/privacy を実機計測
+  - getComputedStyle: background-color = `rgba(0, 7, 245, 0.1)`、本文 color = `rgb(51, 51, 51)`(#333333)、
+    border-left-color = `rgb(0, 7, 245)`・width 4px（不変）、strong color = `rgb(0, 7, 245)`（不変）
+  - コントラスト比（下地 #F7F8FF と合成した実色 rgb(222.3, 223.9, 254) に対し算出）:
+    本文 **9.75:1**、strong **6.90:1**（いずれも AA 4.5:1 以上）
+  - PC 1440px・375px とも scrollWidth = viewportWidth（横スクロールなし）
+  - PC/375px のスクリーンショットで、帯の中の文字が明瞭に読めることを目視確認
+  - grep で .legal-important / .legal-section .legal-important の影響範囲が PrivacyPage.js の該当箇所のみであることを確認（他ページ・他要素に影響なし）
+- npm run build（ESLint警告ゼロ）・CI=true npm test -- --watchAll=false（2 suites / 5 tests 全てPASS）・
+  npm run e2e（3 passed, 1 skipped）全てグリーン
 
 ### ステータス
-- 原因特定済み・修正方法をユーザーに確認中（2026-12-10）
+- 解決済み（2026-12-10 レビューPASS。本番公開は Phase 28.4 のルート移設時）
 ================================================================================

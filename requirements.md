@@ -101,8 +101,10 @@
   - 書き方 /guide/: 現行 SkillSheetGuide（スキルシートとは / 書き方のコツ / よくある質問）を独立ページ化＋作成CTA
   - 運営者情報 /about/: サービス名「スキルシートメーカー」、運営者「jime0083」、サービス概要（現行コピーを転用）、問い合わせへのリンク
   - 問い合わせ /contact/: 説明1行＋Googleフォームを別タブで開くボタン。フォームURL未設定時はボタンを表示しない
+    - フォームURL（2026-12-10 ユーザー共有。ログインなしで開けることを確認済み）: https://docs.google.com/forms/d/e/1FAIpQLSeKL4OqoBMbmy6VhMylu8LiSg5bjbmZNYIoXDniSIyhSRqHyQ/viewform?usp=publish-editor
 - 広告枠: 広告コードが入るまで左右・下の空枠（AdPlaceholder）を非表示にする
 - プライバシーポリシー: 再申請前に広告配信事業者（Google）とCookieの記載を確認する
+- プライバシーポリシーの「重要:」の囲み（.legal-important）の背景は、既存の薄い青 rgba(0, 7, 245, 0.1) にする。囲みの中の本文の色は var(--color-text-primary)（#333333）にする（「重要:」の strong と左の線は変えない）（2026-12-10 ユーザー承認。problem.txt 問題#27）
 - 広告方針: AdSense に再申請 → 不承認なら忍者AdMax（審査なし: https://admax.shinobi.jp/ ）を導入
 
 ### 4-3. 追加ページの画面仕様

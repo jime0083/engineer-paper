@@ -79,11 +79,16 @@
 }
 
 .legal-important {
-  background-color: var(--color-primary-light);
+  background-color: rgba(0, 7, 245, 0.1);
   border-left: 4px solid var(--color-primary);
   padding: var(--spacing-md);
   border-radius: var(--border-radius-sm);
   margin: var(--spacing-md) 0;
+}
+
+/* .legal-section p (0,1,1) より詳細度を上げて囲み内の本文色を上書き */
+.legal-section .legal-important {
+  color: var(--color-text-primary);
 }
 
 .legal-important strong {
