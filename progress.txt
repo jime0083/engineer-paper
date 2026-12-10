@@ -626,10 +626,10 @@
   完了条件: ①/guide/ に既存ガイド・FAQが表示 ②作成CTAで #/step/1 へ ③375pxで収まる
 - [x] 27.3 運営者情報 /about/ ＋ 問い合わせ /contact/（担当: impl）✅ 2026-12-10 レビューPASS（リンク文字をユーザー承認の文言に差し替え）※開始前確認: manual-work W6.1 完了必須
   完了条件: ①requirements.md §4-3 の表示項目どおり ②フォームが別タブで開く ③URL未設定時ボタン非表示（テストで確認）
-- [ ] 27.3b 利用規約・プライバシーポリシーの title/description とトップの description（担当: impl）
+- [x] 27.3b 利用規約・プライバシーポリシーの title/description とトップの description（担当: impl）✅ 2026-12-10 レビューPASS
   内容: requirements.md §4-2b のとおり、TermsPage・PrivacyPage の useEffect で title と meta description を設定し、public/index.html の meta description をトップ用の承認済み文言に変更する（27.2 の実装担当が、どのタスクにも入っていない差分として報告。2026-12-10 追加）
   完了条件: ①/terms/・/privacy/・/ の title と description が §4-2b どおり ②本文は変更なし ③build 警告ゼロ・Jest・e2e グリーン
-- [ ] 27.4 ナビ/フッター導線＋sitemap.xml＋robots.txt（担当: impl）
+- [x] 27.4 ナビ/フッター導線＋sitemap.xml＋robots.txt（担当: impl）✅ 2026-12-10 レビューPASS
   完了条件: ①全公開ページへフッター（とデザイン案どおりのナビ）から到達できる
            ②sitemap.xml に6URLが新ドメイン基準で記載 ③robots.txt に Sitemap 行
 - [ ] 27.5 HTML書き出しをビルドに組み込み（担当: impl）

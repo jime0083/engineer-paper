@@ -7,7 +7,7 @@
   position: relative;
   background-color: var(--color-bg-card);
   border-top: var(--border-width) solid var(--color-border);
-  height: var(--footer-height);
+  min-height: var(--footer-height);
   margin-top: auto;
 }
 
@@ -35,8 +35,7 @@
 .footer-container {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 0 var(--spacing-md);
-  height: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -47,6 +46,8 @@
 .footer-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--spacing-sm);
 }
 

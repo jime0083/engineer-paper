@@ -1,10 +1,26 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import './LegalPage.css';
+
+const PAGE_TITLE = 'プライバシーポリシー | スキルシートメーカー';
+const PAGE_DESCRIPTION = 'スキルシートメーカーのプライバシーポリシーです。';
 
 /**
  * プライバシーポリシーページ
+ * requirements.md §4-2b のとおり、title と meta description を設定する。
  */
 function PrivacyPage() {
+  useEffect(() => {
+    document.title = PAGE_TITLE;
+
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'description');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', PAGE_DESCRIPTION);
+  }, []);
+
   return (
     <div className="legal-page">
       <div className="legal-container">

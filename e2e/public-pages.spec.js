@@ -8,6 +8,58 @@ const { test, expect } = require('@playwright/test');
  * - 入力系（#/step/1）が従来どおり動くこと
  */
 
+/**
+ * 公開ページの title / meta description（requirements.md §4-2b・progress.txt 27.3b）。
+ */
+const EXPECTED_TITLES_AND_DESCRIPTIONS = [
+  {
+    path: '/',
+    title: 'スキルシートメーカー | エンジニア向けスキルシート作成ツール',
+    description:
+      'エンジニア向けスキルシートを無料・登録不要で作成。ボタン1つでPDF・Word・Excelの3形式で保存できます。',
+  },
+  {
+    path: '/guide/',
+    title: 'スキルシートの書き方 | スキルシートメーカー',
+    description: 'エンジニア向けスキルシートの書き方のコツと、よくある質問をまとめています。',
+  },
+  {
+    path: '/about/',
+    title: '運営者情報 | スキルシートメーカー',
+    description: 'スキルシートメーカーの運営者情報です。',
+  },
+  {
+    path: '/contact/',
+    title: 'お問い合わせ | スキルシートメーカー',
+    description: 'スキルシートメーカーへのお問い合わせを受け付けています。',
+  },
+  {
+    path: '/terms/',
+    title: '利用規約 | スキルシートメーカー',
+    description: 'スキルシートメーカーの利用規約です。',
+  },
+  {
+    path: '/privacy/',
+    title: 'プライバシーポリシー | スキルシートメーカー',
+    description: 'スキルシートメーカーのプライバシーポリシーです。',
+  },
+];
+
+test.describe('公開ページの title / meta description', () => {
+  for (const { path, title, description } of EXPECTED_TITLES_AND_DESCRIPTIONS) {
+    test(`${path} の title と description が仕様どおり`, async ({ page }) => {
+      await page.goto(path);
+
+      await expect(page).toHaveTitle(title);
+
+      const content = await page
+        .locator('meta[name="description"]')
+        .getAttribute('content');
+      expect(content).toBe(description);
+    });
+  }
+});
+
 test.describe('公開ページ（利用規約・プライバシーポリシー）', () => {
   test('/terms/ が通常URLで表示される', async ({ page }) => {
     const errors = [];
@@ -114,7 +166,9 @@ test.describe('公開ページ（運営者情報 /about/）', () => {
     await expect(page.getByText('運営者', { exact: true })).toBeVisible();
     await expect(page.getByText('jime0083')).toBeVisible();
     await expect(page.getByText('サービス概要')).toBeVisible();
-    await expect(page.getByText('お問い合わせ', { exact: true })).toBeVisible();
+    // 「お問い合わせ」はフッターのリンク文字（progress.txt 27.4）とも一致するため、
+    // 本文の定義リスト項目（dt要素）に絞って特定する
+    await expect(page.locator('dt', { hasText: 'お問い合わせ' })).toBeVisible();
 
     const contactLink = page.getByRole('link', { name: 'お問い合わせフォーム' });
     await expect(contactLink).toHaveAttribute('href', '/contact/');
@@ -197,5 +251,77 @@ test.describe('公開ページ（問い合わせ /contact/）', () => {
     const viewportWidth = testInfo.project.use.viewport?.width ?? page.viewportSize()?.width;
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(viewportWidth);
+  });
+});
+
+/**
+ * フッターの導線（progress.txt 27.4）。
+ * 1段目: 書き方ガイド | 運営者情報 | お問い合わせ（新設）
+ * 2段目: 利用規約 | プライバシーポリシー（既存）
+ * フッターは全ページ共通（トップ・入力ステップ・各公開ページ）のため、
+ * 複数の起点ページから5つのリンクで正しいページへ到達できることを確認する。
+ */
+const FOOTER_LINKS = [
+  { name: '書き方ガイド', href: '/guide/', expectedH1: 'スキルシートの書き方' },
+  { name: '運営者情報', href: '/about/', expectedH1: '運営者情報' },
+  { name: 'お問い合わせ', href: '/contact/', expectedH1: 'お問い合わせ' },
+  { name: '利用規約', href: '/terms/', expectedH1: '利用規約' },
+  { name: 'プライバシーポリシー', href: '/privacy/', expectedH1: 'プライバシーポリシー' },
+];
+
+const FOOTER_SOURCE_PAGES = ['/', '/#/step/1', '/guide/', '/about/', '/contact/', '/terms/', '/privacy/'];
+
+test.describe('フッターの導線（書き方ガイド・運営者情報・お問い合わせ・利用規約・プライバシーポリシー）', () => {
+  for (const sourcePath of FOOTER_SOURCE_PAGES) {
+    test(`${sourcePath} のフッターに5つのリンクが正しい宛先で表示される`, async ({ page }) => {
+      await page.goto(sourcePath);
+
+      for (const { name, href } of FOOTER_LINKS) {
+        await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+      }
+    });
+  }
+
+  for (const { name, href, expectedH1 } of FOOTER_LINKS) {
+    test(`トップページのフッターの「${name}」から ${href} へ到達できる`, async ({ page }) => {
+      await page.goto('/');
+
+      await page.getByRole('link', { name, exact: true }).click();
+
+      await page.waitForURL((url) => url.pathname === href);
+      await expect(page.locator('h1')).toHaveText(expectedH1);
+    });
+  }
+
+  test('#/step/1 のフッターの「書き方ガイド」から /guide/ へ到達できる', async ({ page }) => {
+    await page.goto('/#/step/1');
+
+    await page.getByRole('link', { name: '書き方ガイド', exact: true }).click();
+
+    await page.waitForURL((url) => url.pathname === '/guide/');
+    await expect(page.locator('h1')).toHaveText('スキルシートの書き方');
+  });
+});
+
+test.describe('sitemap.xml / robots.txt（progress.txt 27.4）', () => {
+  test('sitemap.xml が6つの公開URLを含むXMLとして取得できる', async ({ request }) => {
+    const response = await request.get('/sitemap.xml');
+    expect(response.status()).toBe(200);
+
+    const body = await response.text();
+    expect(body.startsWith('<?xml')).toBe(true);
+    expect(body).toContain('<urlset');
+
+    for (const path of ['', 'guide/', 'about/', 'contact/', 'terms/', 'privacy/']) {
+      expect(body).toContain(`<loc>https://jime0083.github.io/${path}</loc>`);
+    }
+  });
+
+  test('robots.txt に Sitemap の行がある', async ({ request }) => {
+    const response = await request.get('/robots.txt');
+    expect(response.status()).toBe(200);
+
+    const body = await response.text();
+    expect(body).toContain('Sitemap: https://jime0083.github.io/sitemap.xml');
   });
 });

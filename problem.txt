@@ -863,6 +863,24 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
   - e2e/public-pages.spec.js に /about/・/contact/ の表示・375px横スクロール無し・/about/→/contact/遷移・
     フォームボタンがcontext.waitForEvent('page')で新しいタブ（popup）として開くこと（フォーム送信は行わない）
     のテストを追加
+- 2026-12-10 progress.txt 27.3b 実装完了・レビュー待ち
+  - src/pages/TermsPage.js・src/pages/PrivacyPage.js に useEffect を追加し、requirements.md §4-2b どおりの
+    title（「利用規約 | スキルシートメーカー」「プライバシーポリシー | スキルシートメーカー」）と
+    meta description（「スキルシートメーカーの利用規約です。」「スキルシートメーカーのプライバシーポリシーです。」）を
+    設定した。書き方（27.2 GuidePage.js）・運営者情報/問い合わせ（27.3 AboutPage.js/ContactUsPage.js）と
+    同じ書き方（document.title と meta[name="description"] を useEffect 内で設定）に揃えた
+  - コードを確認した結果、TermsPage/PrivacyPage コンポーネントは HashRouter 内では使われていない
+    （App.js は window.location.pathname で判定し、/terms・/privacy は PublicLayout 配下でのみ描画。
+    HashRouter 内の旧ハッシュURL用ルートは LegacyPublicRedirect のみを描画し、TermsPage/PrivacyPage 自体は
+    レンダリングしない）ため、転送前に意図しない title が一瞬表示される懸念は無い
+  - public/index.html の meta description を「エンジニア向けスキルシートを無料・登録不要で作成。
+    ボタン1つでPDF・Word・Excelの3形式で保存できます。」に変更（title は変更なし）。
+    トップ（/）・入力画面（#/step/…）は useEffect での書き換えが無いため index.html の値がそのまま使われる
+  - 本文（JSX の表示テキスト）は一切変更していない
+  - e2e/public-pages.spec.js に、6公開ページ（/、/guide/、/about/、/contact/、/terms/、/privacy/）の
+    document.title（toHaveTitle）と meta[name="description"] の content を確認するテストを追加
+  - npm run build（ESLint 警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全てPASS）・
+    npm run e2e（44テスト中 40 passed・4 skipped、失敗0）いずれもグリーン
   - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
     npm run e2e（28 passed, 4 skipped）全てグリーン
 - 2026-12-10 progress.txt 27.3 レビューPASS後の文言修正・完了
@@ -873,6 +891,38 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
     検査していた箇所を新しい文言に合わせた）。他のファイルは変更していない
   - npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
     npm run e2e（28 passed, 4 skipped）全てグリーン
+- 2026-12-10 progress.txt 27.4 実装完了・レビュー待ち
+  - src/components/layout/Footer.js: フッターのnavを2段に変更。1段目に新設ページへのリンク
+    （書き方ガイド→`${process.env.PUBLIC_URL}/guide/`、運営者情報→`${process.env.PUBLIC_URL}/about/`、
+    お問い合わせ→`${process.env.PUBLIC_URL}/contact/`）、2段目に既存の利用規約・プライバシーポリシーを
+    そのまま残した（文言は requirements.md §3-1 承認済みのもののみ使用）。
+    docs/design/mock-a.html のフッターの nav に付いている aria-label（「その他のページ（承認依頼中の文言）」
+    「規約関連」）はモック用の文言・未承認のため実装では付けていない（既存のフッターの nav も aria-label 無しのため、
+    それに合わせて無しに統一）。フッターは Footer.js 1箇所の変更のため、MainLayout（トップ・入力ステップ）・
+    PublicLayout（/guide/ /about/ /contact/ /terms/ /privacy/）の両方に自動的に反映される
+  - src/components/layout/Footer.css: nav行が1段→2段に増えたため、固定 height: var(--footer-height) を
+    min-height に変更（--footer-height 変数は Footer.css 以外で参照されていないことを grep で確認済み）。
+    .footer-container の height:100% を削除し padding を上下 spacing-sm に変更、.footer-nav に
+    flex-wrap: wrap と justify-content: center を追加（モックAの2段表示に合わせたレイアウト）
+  - public/sitemap.xml（新規）: requirements.md §4-2・問題#16 のとおり、移設後ドメイン
+    （https://jime0083.github.io/）基準で6公開ページ（/, /guide/, /about/, /contact/, /terms/, /privacy/）の
+    urlset/loc のみを記載（lastmod 等の任意項目は無し）。入力画面（#/step/…）は含めない
+  - public/robots.txt: 既存の2行はそのまま、末尾に `Sitemap: https://jime0083.github.io/sitemap.xml` を追記
+  - e2e/public-pages.spec.js:
+    1) フッター導線のテストを追加。トップ(/)・入力ステップ(/#/step/1)・5公開ページ（/guide/ /about/ /contact/
+       /terms/ /privacy/）の計7ページそれぞれで、フッターの5リンクのhref（/guide/ /about/ /contact/ /terms/
+       /privacy/）を確認。さらにトップページおよび/#/step/1から実際にクリックして遷移先のh1が正しいことを確認
+    2) sitemap.xml（request fixtureでGET、200・XML宣言・urlset・6件のlocを含むこと）と
+       robots.txt（200・Sitemap行を含むこと）の取得確認テストを追加
+    3) 既存テスト（/about/ の「お問い合わせ」表示確認）が、フッターに同一テキストのリンクが増えたことで
+       strict mode violation（2要素に一致）になったため、`page.getByText('お問い合わせ', {exact:true})` を
+       `page.locator('dt', { hasText: 'お問い合わせ' })`（本文の定義リスト項目=dt要素への絞り込み）に修正。
+       本文の表示内容・アサーション対象は変更していない
+  - 検証: npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（70 passed, 4 skipped、失敗0）全てグリーン。build/sitemap.xml・build/robots.txt の出力を確認。
+    PC 1440px・375px で / /#/step/1 /guide/ /about/ /contact/ /terms/ /privacy/ の全7ページのフッターを
+    スクリーンショットで目視確認（2段のリンク＋コピーライトが崩れずに収まり、document.documentElement.scrollWidth
+    がいずれの幅でもviewport幅と一致＝横スクロール無し）
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）

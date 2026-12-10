@@ -3,9 +3,10 @@ import './Footer.css';
 
 /**
  * フッターコンポーネント
- * 利用規約・プライバシーポリシーへのリンクを表示
+ * 1段目に新設ページ（書き方ガイド・運営者情報・お問い合わせ）、
+ * 2段目に既存ページ（利用規約・プライバシーポリシー）へのリンクを表示
  *
- * 利用規約・プライバシーポリシーは通常URL（/terms/, /privacy/）で配信する公開ページのため、
+ * いずれも通常URL（/guide/, /about/, /contact/, /terms/, /privacy/）で配信する公開ページのため、
  * HashRouter の中・外のどちらから表示されても動くよう react-router の <Link> ではなく
  * ${process.env.PUBLIC_URL}/... への通常の <a> リンクにする。
  *
@@ -17,6 +18,19 @@ function Footer({ isHome = false }) {
   return (
     <footer className={`footer ${isHome ? 'footer--home' : ''}`}>
       <div className="footer-container">
+        <nav className="footer-nav">
+          <a href={`${process.env.PUBLIC_URL}/guide/`} className="footer-link">
+            書き方ガイド
+          </a>
+          <span className="footer-separator">|</span>
+          <a href={`${process.env.PUBLIC_URL}/about/`} className="footer-link">
+            運営者情報
+          </a>
+          <span className="footer-separator">|</span>
+          <a href={`${process.env.PUBLIC_URL}/contact/`} className="footer-link">
+            お問い合わせ
+          </a>
+        </nav>
         <nav className="footer-nav">
           <a href={`${process.env.PUBLIC_URL}/terms/`} className="footer-link">
             利用規約
