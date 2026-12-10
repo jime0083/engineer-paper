@@ -8,7 +8,9 @@
  *   このサーバーも build/ の内容をそのままルート（/）で配信する
  * - public/images に日本語ファイル名があるため、リクエストパスは decodeURIComponent してから解決する
  * - build/ 外へのパストラバーサルを防ぐ（解決後のパスが build/ 配下であることを確認する）
- * - 存在しないパスは build/index.html を返す（HashRouter の SPA のため）
+ * - ディレクトリへのリクエスト（例: /privacy/）は、その中の index.html があれば返す
+ *   （npm run build の postbuild で書き出した公開ページの静的HTML。GitHub Pages と同じ挙動）
+ * - それ以外の存在しないパスは build/index.html を返す（HashRouter の SPA のため）
  *
  * 起動: node e2e/static-server.js [port]
  *       環境変数 PORT でもポート指定可（引数が優先）
@@ -114,7 +116,21 @@ const server = http.createServer((req, res) => {
       serveFile(res, resolved);
       return;
     }
-    // 存在しないパス・ディレクトリは index.html へフォールバック（SPA）
+
+    if (!err && stats.isDirectory()) {
+      // ディレクトリの場合は中の index.html を探す（例: /privacy/ → build/privacy/index.html）
+      const indexPath = path.join(resolved, 'index.html');
+      fs.stat(indexPath, (indexErr, indexStats) => {
+        if (!indexErr && indexStats.isFile()) {
+          serveFile(res, indexPath);
+          return;
+        }
+        serveIndexFallback(res);
+      });
+      return;
+    }
+
+    // 存在しないパスは build/index.html へフォールバック（SPA）
     serveIndexFallback(res);
   });
 });

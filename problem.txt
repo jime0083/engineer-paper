@@ -923,6 +923,43 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
     PC 1440px・375px で / /#/step/1 /guide/ /about/ /contact/ /terms/ /privacy/ の全7ページのフッターを
     スクリーンショットで目視確認（2段のリンク＋コピーライトが崩れずに収まり、document.documentElement.scrollWidth
     がいずれの幅でもviewport幅と一致＝横スクロール無し）
+- 2026-12-10 progress.txt 27.5 実装完了・レビュー待ち
+  - scripts/prerender.js（新規）: npm run build の postbuild（package.json に追加）として実行し、
+    6公開ページ（/、/guide/、/about/、/contact/、/terms/、/privacy/）を Playwright（Chromium）で実際に描画し、
+    build/<path>/index.html として保存する（requirements.md §4-2・Phase 26.1 の検証結果どおりの方式）。
+    新しいライブラリは追加していない（Node標準 fs/path/net と、導入済みの @playwright/test の chromium のみ使用）
+  - 書き出すページ一覧は src/config/publicPages.js の PUBLIC_PAGES から取得し二重管理にしていない
+    （同ファイルは ESM のため node から直接 require できないため、PUBLIC_PAGES 配列の `path: '...'` の
+    文字列リテラルを正規表現で読み取り、先頭に '/'（トップページ）を追加している。該当する記述が
+    1件も見つからない場合はエラーで停止する）
+  - 一時サーバーは e2e/static-server.js を流用し、net モジュールで確保した空きポートで起動。
+    Playwright の browserContext.route('**/*', ...) で、同一オリジン以外へのリクエスト
+    （AdSense の外部スクリプト等）をすべて中止し、保存するHTMLに外部スクリプトが実行時に足す要素
+    （ins・iframe等）が入らないようにした（public/index.html に元から書かれているAdSenseの
+    <script>タグそのものは保存後のHTMLにも残る。これは問題ない）
+  - ブラウザ・サーバーは try/finally で必ず停止する。Playwrightのブラウザが無い環境では
+    「npx playwright install chromium でインストールしてください」という分かりやすいメッセージで失敗する。
+    書き出しに失敗した場合は process.exitCode=1 にして npm run build 自体を失敗させる
+  - 【原因調査・修正】e2e/static-server.js に既存のバグを発見し修正した。ディレクトリへのリクエスト
+    （例: /privacy/ → build/privacy ディレクトリ）に対し、fs.stat の isFile() 判定のみで分岐していたため
+    常にSPAフォールバック（build/index.html）を返し、ディレクトリ内の index.html（今回の書き出し結果）を
+    一切返せていなかった（27.5 以前は build/<path>/index.html 自体が存在しなかったため表面化していなかった
+    潜在バグ）。isDirectory() の場合はその中の index.html を探して返すよう修正（GitHub Pagesの実際の挙動と同じ）。
+    本番の GitHub Pages 自体の挙動には影響しない（ローカルのテスト用サーバー固有の問題）
+  - 入力画面への影響（事前確認事項）: build/index.html をトップページの本文入りHTMLで上書きしたため、
+    #/step/1 等を直接開いた際、JavaScript実行前の生HTML（トップページの内容）が一瞬見える可能性を
+    Playwrightで実測した。ローカル環境で50ms間隔のポーリングにより、最初の2回（約50ms）はトップページの
+    h1「スキルシートの面倒くさいから解放」が見えるdocument.readyState="interactive"の状態が観測され、
+    その後（約75ms以降）Reactがマウントしてdiv#rootの内容を入力フォーム（ProfilePage）に置き換えることを
+    確認した（createRoot().render()は差分適用ではなく既存の子要素を破棄して新しいツリーをコミットするため）。
+    つまり実機では一瞬トップページの見出しが見える可能性があるが、直後にReactが正しく入力画面に置き換え、
+    機能的な不具合（フォームが開かない等）は発生しない。e2e（/#/step/1への直接アクセス・フッターからの
+    遷移を含む既存テスト）でも入力画面が正しく動作することを確認済み
+  - e2e/public-pages.spec.js に、request fixture（JavaScriptを実行しない取得）で6公開ページの静的HTMLを
+    取得し、title・meta description・本文テキストがHTMLに直接含まれていること、外部スクリプトが足す要素
+    （ins・iframe）が含まれていないことを確認するテストを追加
+  - npm run build（警告ゼロ、postbuildで6ページ書き出し成功）・CI=true npm test -- --watchAll=false
+    （5 suites / 10 tests 全て passed）・npm run e2e（82 passed, 4 skipped、失敗0）全てグリーン
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）
@@ -1440,4 +1477,26 @@ react-router-dom の内部依存ではなく無関係な別パッケージであ
 
 ### ステータス
 - 解決済み（2026-12-10 レビューPASS。本番公開は Phase 28.4 のルート移設時）
+================================================================================
+
+## 問題 #28: ローカルE2E用の静的サーバーがフォルダ内の index.html を返さない（テスト環境のみ）
+================================================================================
+### 発見日
+2026-12-10（Phase 27.5 の実装担当が、書き出した /privacy/ などをテストで取得したときに発見）
+
+### 症状
+- e2e/static-server.js で /privacy/ を取得すると、build/privacy/index.html ではなくトップ（build/index.html）が返ってくる
+
+### 影響範囲
+- e2e/static-server.js（ローカルのテストと書き出し用のサーバーのみ）。本番の GitHub Pages には影響しない
+
+### 原因
+- fs.stat の結果が isFile() のときだけファイルを返し、フォルダの場合は無条件で build/index.html にフォールバックしていた。
+  27.5 より前は build/<path>/index.html が存在しなかったため、表に出ていなかった
+
+### 修正
+- isDirectory() のとき、中の index.html があれば返すようにした（GitHub Pages と同じ挙動）。27.5 の作業の中で修正（27.5 のレビューで確認する）
+
+### ステータス
+- 解決済み（2026-12-10 27.5 レビューPASS で確認）
 ================================================================================

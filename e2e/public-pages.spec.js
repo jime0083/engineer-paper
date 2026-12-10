@@ -325,3 +325,44 @@ test.describe('sitemap.xml / robots.txt（progress.txt 27.4）', () => {
     expect(body).toContain('Sitemap: https://jime0083.github.io/sitemap.xml');
   });
 });
+
+/**
+ * 公開ページの静的HTML書き出し（progress.txt 27.5・problem.txt 問題#16）。
+ * npm run build の postbuild（scripts/prerender.js）で書き出された build/<path>/index.html を、
+ * request fixture（JavaScriptを実行しない取得。検索エンジンのクローラ等と同じ条件）で取得し、
+ * title・meta description・本文テキストがHTMLに直接含まれていることを確認する。
+ */
+const STATIC_HTML_CHECKS = [
+  { path: '/', bodyMarkers: ['スキルシートの', '面倒くさいから解放'] },
+  { path: '/guide/', bodyMarkers: ['スキルシートの書き方', 'スキルシートとは？'] },
+  { path: '/about/', bodyMarkers: ['運営者情報', 'jime0083'] },
+  { path: '/contact/', bodyMarkers: ['お問い合わせ', 'お問い合わせフォームを開く'] },
+  { path: '/terms/', bodyMarkers: ['利用規約', '第1条'] },
+  { path: '/privacy/', bodyMarkers: ['プライバシーポリシー'] },
+];
+
+test.describe('公開ページの静的HTML書き出し（JSを実行しない取得・progress.txt 27.5）', () => {
+  for (const { path, bodyMarkers } of STATIC_HTML_CHECKS) {
+    const expected = EXPECTED_TITLES_AND_DESCRIPTIONS.find((item) => item.path === path);
+
+    test(`${path} の静的HTMLに本文・title・descriptionが含まれる`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(200);
+
+      const body = await response.text();
+
+      // title・meta description（requirements.md §4-2b）がJS実行前のHTMLに直接入っている
+      expect(body).toContain(`<title>${expected.title}</title>`);
+      expect(body).toContain(`content="${expected.description}"`);
+
+      for (const marker of bodyMarkers) {
+        expect(body).toContain(marker);
+      }
+
+      // AdSense 等の外部スクリプトが実行時に足す要素（ins・iframe）は含まれない
+      // （index.html に元から書かれているスクリプトタグそのものは対象外）
+      expect(body).not.toMatch(/<ins[\s>]/);
+      expect(body).not.toMatch(/<iframe[\s>]/);
+    });
+  }
+});
