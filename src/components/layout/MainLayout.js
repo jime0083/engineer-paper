@@ -5,6 +5,7 @@ import Footer from './Footer';
 import AdPlaceholder from './AdPlaceholder';
 import SkillSheetGuide from '../common/SkillSheetGuide';
 import useBeforeUnload from '../../hooks/useBeforeUnload';
+import { AD_ENABLED } from '../../config/adConfig';
 import './MainLayout.css';
 
 /**
@@ -23,7 +24,7 @@ function MainLayout({ children }) {
   const isGuideVisible = /^\/step\/[1-8]$/.test(location.pathname);
 
   return (
-    <div className="main-layout">
+    <div className={`main-layout ${AD_ENABLED ? 'main-layout--with-ads' : ''}`}>
       {/* ヘッダーはトップページのみ表示（Phase 14 仕様） */}
       {isHome && <Header />}
       <div className={`main-body ${isHome ? 'main-body--home' : ''}`}>

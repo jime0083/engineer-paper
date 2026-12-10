@@ -1,6 +1,7 @@
 import React from 'react';
 import Footer from './Footer';
 import AdPlaceholder from './AdPlaceholder';
+import { AD_ENABLED } from '../../config/adConfig';
 import './MainLayout.css';
 
 /**
@@ -11,7 +12,7 @@ import './MainLayout.css';
  */
 function PublicLayout({ children }) {
   return (
-    <div className="main-layout">
+    <div className={`main-layout ${AD_ENABLED ? 'main-layout--with-ads' : ''}`}>
       <div className="main-body">
         <AdPlaceholder position="left" />
         <main className="main-content">{children}</main>

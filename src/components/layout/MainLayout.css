@@ -7,6 +7,12 @@
   display: flex;
   flex-direction: column;
   background-color: var(--color-bg-secondary);
+}
+
+/* 下部広告枠（固定表示）が表示されているときだけ、枠に隠れないよう余白を確保する
+   （requirements.md §4-2・problem.txt 問題#16: 広告コード未設定時は枠自体を描画しないため、
+   この余白も不要になる） */
+.main-layout.main-layout--with-ads {
   padding-bottom: var(--ad-bottom-height);
 }
 
@@ -66,7 +72,7 @@
 }
 
 @media screen and (max-width: 720px) {
-  .main-layout {
+  .main-layout.main-layout--with-ads {
     padding-bottom: 60px;
   }
 

@@ -960,6 +960,28 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
     （ins・iframe）が含まれていないことを確認するテストを追加
   - npm run build（警告ゼロ、postbuildで6ページ書き出し成功）・CI=true npm test -- --watchAll=false
     （5 suites / 10 tests 全て passed）・npm run e2e（82 passed, 4 skipped、失敗0）全てグリーン
+- 2026-12-10 progress.txt 27.6 実装完了・レビュー待ち
+  - src/config/adConfig.js（新規）: 広告の有無を切り替える唯一の設定値 AD_ENABLED（現在 false）を追加。
+    AdSense または忍者AdMax の広告コードを実際に入れるときは、ここを true にするだけで広告枠が復活する
+  - src/components/layout/AdPlaceholder.js: AD_ENABLED が false の間は何も描画しない（return null）。
+    MainLayout・PublicLayout・SkillSheetGuide（withWrapper=true、step/1〜8下部のガイド）の3つの呼び出し元
+    すべてに自動的に反映される（呼び出し側を個別に変更していない）
+  - src/components/layout/MainLayout.js・PublicLayout.js: ルート要素に AD_ENABLED を見て
+    `main-layout--with-ads` 修飾クラスを付与するようにした
+  - src/components/layout/MainLayout.css: 下部広告枠（position:fixed）に隠れないための
+    `padding-bottom: var(--ad-bottom-height)`（720px以下は60px）を、無条件の `.main-layout` から
+    `.main-layout.main-layout--with-ads` 限定に変更。広告枠が無い間はこの余白も発生しない
+    （左右の広告枠分の余白 `--ad-sidebar-width` を使った `.main-content` の max-width 計算はそのまま維持し、
+    本文の幅・中央寄せ（`justify-content: center`）は変更していない。枠が消えた分は左右の空白が広がるだけで、
+    本文の位置がずれることはない）
+  - e2e/ad-placeholder.spec.js（新規）: /、#/step/1、#/step/10（完了画面）、#/preview、/guide/、/terms/ の
+    6ページで `.ad-placeholder` が0件であることと、「広告」という文字列が無いことを確認するテストを追加
+  - 検証: npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（94 passed, 4 skipped、失敗0）全てグリーン。加えてPlaywrightのスクリーンショット
+    （PC 1440px・375px）で、/、#/step/1、#/step/10、#/preview、/guide/、/terms/ の6ページについて
+    広告枠が無く・横スクロールも発生せず・本文の幅と中央寄せが崩れていないことを目視確認。
+    AD_ENABLED を一時的に true に変えてビルドし直し、広告枠（左右・下の「広告」ラベル付きグレー枠）が
+    再び表示されることを確認した上で false に戻し、ビルド・テストを再度グリーンにして完了した
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）
@@ -1499,4 +1521,25 @@ react-router-dom の内部依存ではなく無関係な別パッケージであ
 
 ### ステータス
 - 解決済み（2026-12-10 27.5 レビューPASS で確認）
+================================================================================
+
+## 問題 #29: 入力画面（#/step/…）を直接開くと、一瞬トップの見出しが見える
+================================================================================
+### 発見日
+2026-12-10（Phase 27.5 の実装担当が報告し、レビュー担当が計測）
+
+### 症状
+- #/step/1 などを直接開くと、最初の約0.1秒（計測で約50〜140ms）トップページの本文（見出し「スキルシートの面倒くさいから解放」など）が見え、その後に入力画面に切り替わる。動作には問題はない
+
+### 影響範囲
+- public/index.html・build/index.html（27.5 で書き出したトップの本文入りHTML）
+
+### 原因
+- 27.5 で build/index.html をトップの本文入りHTMLにしたため。入力画面もこのHTMLから起動するので、React が描画し直すまでトップの本文が表示される
+
+### 修正計画（2026-12-10 ユーザー決定「直す」）
+- progress.txt 27.5b: URL が入力画面のハッシュのときだけ、React の描画まで #root の中身を隠す
+
+### ステータス
+- 未着手（2026-12-10）
 ================================================================================
