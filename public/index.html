@@ -12,6 +12,60 @@
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/icon2.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>スキルシートメーカー | エンジニア向けスキルシート作成ツール</title>
+    <!--
+      入力画面（#/step/1 等）を直接開いた際、React が描画し終わるまでの一瞬だけ
+      このHTMLに書き出されたトップの本文が見えてしまうのを防ぐ（problem.txt 問題#29）。
+      URLのハッシュが「#/」で始まり「#/」単体ではない（＝トップ以外の画面）場合のみ、
+      #root を一時的に隠す。React 側（src/App.js）の描画完了後にこのクラスを外す。
+      トップ（/、#/）や公開ページ（/guide/ 等。ハッシュを持たない）は対象外。
+
+      解除のタイミングは固定時間で待たず、次の2つにする（読み込みが遅いだけのケースで
+      誤って表示してしまわないため）:
+        1. 失敗時: 同一オリジンのJSバンドル（/static/js/配下）の読み込みに失敗したら、
+           window の error イベント（キャプチャ段階）で検知して即座に解除する
+        2. 保険: window の load イベント（＝ defer のJSバンドルは実行済みのはず）から
+           さらに短い猶予を置いても残っていれば解除する。AdSense 等の外部 async スクリプトが
+           load を遅らせても、React 側の解除（src/App.js）には影響しない
+    -->
+    <style>
+      html.app-initial-hidden #root {
+        visibility: hidden;
+      }
+    </style>
+    <script>
+      (function () {
+        var hash = window.location.hash;
+        if (hash.indexOf('#/') === 0 && hash !== '#/') {
+          document.documentElement.classList.add('app-initial-hidden');
+
+          var reveal = function () {
+            document.documentElement.classList.remove('app-initial-hidden');
+          };
+
+          // 失敗時: 自分のJSバンドルの読み込みエラーを捕捉したら、すぐに表示へ戻す
+          window.addEventListener(
+            'error',
+            function (event) {
+              var target = event && event.target;
+              if (
+                target &&
+                target.tagName === 'SCRIPT' &&
+                typeof target.src === 'string' &&
+                target.src.indexOf(window.location.origin + '/static/js/') === 0
+              ) {
+                reveal();
+              }
+            },
+            true
+          );
+
+          // 保険: ページの読み込み完了後、短い猶予を置いても残っていれば表示へ戻す
+          window.addEventListener('load', function () {
+            window.setTimeout(reveal, 1500);
+          });
+        }
+      })();
+    </script>
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2574956124078440"
      crossorigin="anonymous"></script>

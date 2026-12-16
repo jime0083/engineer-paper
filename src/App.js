@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { FormProvider } from './context/FormContext';
 import MainLayout from './components/layout/MainLayout';
@@ -23,6 +24,13 @@ function App() {
   // 公開ページ（/terms, /privacy など。requirements.md §4-2）は HashRouter の外で、
   // 通常URLの中身入りHTMLとして表示する。それ以外（トップ・入力ステップ等）は従来どおり HashRouter。
   const publicPage = findPublicPage(window.location.pathname);
+
+  // 入力画面（#/step/1 等）を直接開いたときにpublic/index.htmlのインラインscriptが
+  // #rootを一時的に隠している（problem.txt 問題#29）。この描画が完了した時点
+  // （＝実際の画面がDOMに反映された後）でそのクラスを外し、表示する。
+  useEffect(() => {
+    document.documentElement.classList.remove('app-initial-hidden');
+  }, []);
 
   if (publicPage) {
     const { Component } = publicPage;

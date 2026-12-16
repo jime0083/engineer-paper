@@ -1540,6 +1540,106 @@ react-router-dom の内部依存ではなく無関係な別パッケージであ
 ### 修正計画（2026-12-10 ユーザー決定「直す」）
 - progress.txt 27.5b: URL が入力画面のハッシュのときだけ、React の描画まで #root の中身を隠す
 
+### 修正内容（2026-12-10 実装・検証済み）
+- public/index.html の <head> にインラインの <style>/<script> を追加
+  - <style> html.app-initial-hidden #root { visibility: hidden; }
+  - <script>（async/defer無し。bodyより先に実行される）: window.location.hash が「#/」で始まり
+    「#/」単体でない（＝トップ以外の画面。#/step/1, #/preview, 旧ハッシュ#/terms・#/privacy等）ときだけ、
+    html要素に app-initial-hidden クラスを付与する。保険として setTimeout 4000ms で必ずクラスを外す
+    （JSバンドルの読み込み・描画に失敗しても画面が隠れたままにならないようにする）
+  - トップ（hash=''または'#/'）・公開ページ（/guide/等。pathnameベースでhashを持たない）はクラスが
+    付かないため対象外。noscript環境ではこのインラインscript自体が実行されないため隠されない
+- src/App.js
+  - useEffect（App関数の先頭、publicPage判定の早期returnより前に無条件で呼び出し）で、マウント完了時
+    （＝HashRouter配下のRoutesが実際のルートのコンポーネントを描画し終えた後）に
+    document.documentElement.classList.remove('app-initial-hidden') を実行し、表示に戻す
+- scripts/prerender.js は '/'・'/guide'等のパスのみを描画するため window.location.hash は常に空文字。
+  クラスが付与されることはなく、build/index.html等の保存結果にも app-initial-hidden は含まれないことを
+  ビルド後に grep で確認済み
+
+### 検証結果
+- ローカルビルド（build/）を静的配信し、Playwright（page.addInitScript で10ms間隔監視）で実機計測
+  - #/step/1・#/preview を直接開いたとき、トップの見出し「スキルシートの面倒くさいから解放」が
+    一度も computed visibility: visible にならないことを確認（PC 1440px・Mobile 375px 双方）
+  - 最終的に #/step/1 はプロフィール入力フォーム、#/preview はPDFプレビューが表示され、
+    app-initial-hidden クラスも外れていることを確認
+  - トップ（/）を開いた場合は、見出しが最初から見え、クラスも付かないことを確認
+  - build/index.html・build/guide/index.html・build/terms/index.html に app-initial-hidden クラスが
+    含まれていないことを grep で確認
+- npm run build（ESLint警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全てPASS）・
+  npm run e2e（104件中 100 passed・4 skipped、failは0件）全てグリーン
+
+### ステータス（2026-12-10時点）
+- 実装完了。engineer-paper-review のレビュー待ち
+
+### レビューFAIL（2026-12-10 engineer-paper-review）
+- FAIL理由①: 保険の setTimeout 4000ms が「読み込みが遅いだけ」でも発火する。main.js（gzip約640KB）を
+  Regular 3G相当（約750kbps・JS読み込みに約7秒）でpage.routeにより遅延させたところ、Reactがマウントする
+  前の約4.01秒時点で保険タイマーが app-initial-hidden クラスを外してしまい、トップの見出しが実際に見えた
+  （固定時間は「失敗」と「遅いだけ」を区別できないことが原因）
+- FAIL理由②: e2e/initial-hidden.spec.js は src/App.js 側のクラス除去処理（useEffectの中身）を
+  止めても失敗を検出できなかった。保険タイマーが代わりにクラスを外すため、
+  window.__sawHomeHeading の監視だけでは「App.js側の処理が退行した」ことを捉えられていなかった
+
+### 手直し内容（2026-12-16 再実装）
+- 原因: 固定時間の保険タイマーに「失敗」と「遅いだけ」を区別する仕組みがなかったこと
+- 修正: public/index.html のインラインscriptを次の2系統に分離
+  1. 失敗時: window の error イベントをキャプチャ段階（addEventListener('error', fn, true)）で受け、
+     同一オリジンの /static/js/ 配下のJSバンドルの読み込みエラーであれば即座にクラスを外す
+  2. 保険: window の load イベント発火後、さらに短い猶予（1.5秒）を置いても残っていれば外す。
+     defer属性のJSバンドルはload発火前に実行されるため、Regular 3G相当で読み込みが遅くても
+     load自体がJS実行完了後まで遅れ、通常はReact側（src/App.js）が先にクラスを外している。
+     AdSense等の外部asyncスクリプトがloadを遅らせても、React側の解除には影響しない
+  - src/App.js側のクラス除去処理（useEffect）は変更なし（元々正しく動作していた）
+- e2e/initial-hidden.spec.js の改善:
+  - 新規: Regular 3G相当（main.*.js の応答を約7秒遅延）でも見出しが一度も見えず、
+    最終的に入力フォームが表示されることを確認するテストを追加
+  - 新規: main.*.js の読み込み自体を失敗（abort）させ、保険が働いてクラスが外れ
+    （＝トップの本文が見える。画面が隠れたままにならない）ことを確認するテストを追加
+  - 新規: MutationObserverで「入力フォームがDOMに現れた時刻」と「クラスが外れた時刻」を計測し、
+    差が300ms以内であることを確認するテストを追加（src/App.js のクラス除去処理そのものを検査する）
+    - 実装時のデバッグで判明した副次的な問題: addInitScriptで仕込むコードがナビゲーションの
+      極めて早い段階（document.documentElement がまだ存在しない瞬間）で実行されることがあり、
+      observe()が例外を投げて以降のコードが実行されないケースがあった。bodyの監視と同様に
+      document.documentElement の存在をrequestAnimationFrameで待ってからobserve()するよう修正
+  - 退行検出の確認（修正後に実施。確認後はいずれも元へ戻した）:
+    - src/App.js のuseEffectの中身を一時的に無効化 → 新規タイミングテストが
+      「差が1682ms」でFAIL（保険の1.5秒経由でしか外れないため）を確認
+    - public/index.html のクラス付与条件を一時的に無効化（if (false && ...)）→
+      既存3テスト（#/step/1・#/preview・3G相当）がいずれも
+      「sawHomeHeading: true」でFAILすることを確認
+- 検証結果: npm run build（ESLint警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests
+  全てPASS）・npm run e2e（110件中106 passed・4 skipped、failは0件）全てグリーン。
+  build/の6ファイル（index.html・guide/about/contact/terms/privacy各index.html）いずれも
+  class="app-initial-hidden" が適用された状態で出力されていないことをgrepで確認
+
 ### ステータス
-- 未着手（2026-12-10）
+- 解決済み（2026-12-16 レビューPASS）
+================================================================================
+
+### 既知の限界（2026-12-16 レビュー担当の報告。対応不要と判断）
+- AdSense など外部の async スクリプトが応答しないまま止まり、かつ App.js のクラス除去も動かない、という二重の障害が重なった場合だけ、load が発火せず保険が働かない。現状の App.js は正しく動くため、通常は起きない
+
+## 問題 #30: ローカルのE2Eテストを動かすたびに、本物のAdSenseへ通信が発生している
+================================================================================
+### 発見日
+2026-12-16（Phase 27.5b の実装担当がデバッグ中に確認）
+
+### 症状
+- public/index.html に AdSense のスクリプト（ca-pub-2574956124078440）があるため、npm run e2e でローカルのビルドを開くたびに、
+  Google の広告ネットワークへのリクエストと iframe の読み込みが発生している（広告のクリックはしていない）
+
+### 影響範囲
+- e2e/ のすべてのテスト（playwright.config.js）。本番のサイトの動作には影響しない
+- AdSense は審査中のため、テスト環境からの大量の広告リクエストが不正なトラフィックと見なされる可能性を、念のため避けたい
+  （※AdSense の判定基準は公式には未確認）
+
+### 原因
+- E2E では外部へのリクエストを止めていない（prerender.js では止めている）
+
+### 修正計画
+- progress.txt 27.7: E2E 全体で、同じオリジン以外へのリクエストを止める（AdSense のスクリプトタグ自体は index.html に残す）
+
+### ステータス
+- 未着手（2026-12-16）
 ================================================================================

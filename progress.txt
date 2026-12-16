@@ -634,11 +634,37 @@
            ②sitemap.xml に6URLが新ドメイン基準で記載 ③robots.txt に Sitemap 行
 - [x] 27.5 HTML書き出しをビルドに組み込み（担当: impl）✅ 2026-12-10 レビューPASS
   完了条件: ①npm run build 後に6ページの静的HTMLに本文が含まれる（テストで確認） ②各ページのtitle/descriptionが個別
-- [ ] 27.5b 入力画面を直接開いたときのトップのちらつきを解消 ※problem.txt 問題#29（担当: impl）（2026-12-10 ユーザー決定）
+- [x] 27.5b 入力画面を直接開いたときのトップのちらつきを解消 ※problem.txt 問題#29（担当: impl）（2026-12-10 ユーザー決定）✅ 2026-12-16 レビューPASS（差し戻し1回）
   内容: index.html の head にごく小さな処理を入れ、URL が入力画面のハッシュ（#/ で始まり、#/ 単体でないもの）のときだけ、React が描画し直すまで #root の中身を隠す。Google が読むトップの本文（静的HTML）は残す。新しい文言・色は使わない
   完了条件: ①#/step/1・#/preview を直接開いたとき、トップの見出しが一度も見えない（短い間隔で計測） ②トップ・公開ページの表示と静的HTMLの本文は変わらない ③JS が動かない場合でもトップの本文が読めること（隠すのは入力画面のハッシュのときだけ） ④build 警告ゼロ・Jest・e2e グリーン
+  ⏸ 2026-12-10 中断メモ（再開時はここから）:
+    - 27.5b は一度実装したがレビュー FAIL。①4秒固定の保険タイマーが「遅いだけ」でも発火し、Regular 3G 相当（JS 約7秒）で約4秒時点にトップの見出しが見える
+      ②e2e/initial-hidden.spec.js が App.js のクラス除去の退行を検出できない
+    - 修正方針（未着手）: 固定タイマーをやめ、同じオリジンの script の読み込みエラー（window の error をキャプチャ段階で受ける）で即解除、
+      window の load 後に短い猶予（1〜2秒）を置いても残っていれば解除。E2E は入力フォーム出現から短時間でクラスが外れることを MutationObserver で検査
+    - 作業ツリーには FAIL 時点のコード（public/index.html・src/App.js・e2e/initial-hidden.spec.js）が未コミットで残っている。新しい担当に上記方針を渡して修正 → 再レビュー
+    - 中断理由: 実装・レビュー担当（Sonnet）の週の上限（12/16 1:00 リセット）。ユーザー判断で「リセットまで待つ」
+    - 27.5b 完了後: Phase 27 を commit・push して停止し、Phase 28（ルート移設）の開始可否をユーザーに確認する
+  ⏸ 2026-12-16 手直し完了・レビュー待ち:
+    - public/index.html の保険を「固定4秒タイマー」から「①同一オリジンJSバンドル（/static/js/配下）の
+      読み込みエラーをキャプチャ段階で検知して即解除 ②window load から1.5秒の猶予を置いても残っていれば解除」
+      に変更。src/App.js のクラス除去処理（useEffect）は変更なし
+    - e2e/initial-hidden.spec.js に、Regular 3G相当（main.*.jsを約7秒遅延）・JS読み込み失敗（abort）・
+      MutationObserverによるApp.js退行検出（入力フォーム出現とクラス除去の時刻差300ms以内）の3テストを追加
+    - 退行検出の確認: App.jsのクラス除去を止める／index.htmlのクラス付与を止める、の両方で該当テストが
+      FAILすることを確認済み（確認後は元に戻し済み。詳細は problem.txt #29 の手直し内容を参照）
+    - npm run build（ESLint警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites/10 tests PASS）・
+      npm run e2e（110件中106 passed・4 skipped、failは0件）全てグリーン
+  実装: public/index.html（head にインライン style/script を追加。html.app-initial-hidden #root { visibility: hidden }。
+       location.hash が「#/」で始まり「#/」単体でないときのみクラス付与＋失敗時の即時解除＋load後1.5秒の保険）・
+       src/App.js（useEffect でマウント後にクラスを除去）・e2e/initial-hidden.spec.js（新規E2E、6テスト）。
+       npm run build（警告ゼロ）・CI=true npm test・npm run e2e 全てグリーン。※ engineer-paper-review のレビュー待ち
 - [x] 27.6 空の広告枠を非表示化（担当: impl）✅ 2026-12-10 レビューPASS
   完了条件: ①広告コード未設定時に左右・下の枠が描画されない ②レイアウトが崩れない（step/1・guide のPC/375px）
+
+- [ ] 27.7 E2E で外部（AdSense など）へのリクエストを止める ※problem.txt 問題#30（担当: impl）（2026-12-16 追加）
+  内容: playwright の設定または共通の fixture で、テスト中は同じオリジン以外へのリクエストを中止する。public/index.html の AdSense のスクリプトタグは消さない
+  完了条件: ①npm run e2e の実行中に、同じオリジン以外へのリクエストが発生しない（計測で確認） ②既存の E2E がすべてグリーン ③本番用のビルドの中身は変わらない
 
 ## Phase 28: ルート jime0083.github.io への移設 ※problem.txt 問題#16
 ================================================================================
