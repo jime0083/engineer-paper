@@ -29,6 +29,7 @@
     "eject": "react-scripts eject",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build -r https://github.com/jime0083/jime0083.github.io.git -b main --nojekyll",
+    "deploy:redirect": "gh-pages -d redirect -b gh-pages --nojekyll",
     "e2e": "npm run build && playwright test"
   },
   "eslintConfig": {

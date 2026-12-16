@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!--
+  旧URL（https://jime0083.github.io/engineer-paper/）用の転送ページ。
+
+  - engineer-paper リポジトリの gh-pages ブランチに単独で配置する（アプリ本体のビルドには含めない）
+    （npm run deploy:redirect で公開。progress.txt 28.3・problem.txt 問題#16）
+  - 新URL（https://jime0083.github.io/）へ、#以降のハッシュを引き継いで転送する
+  - JS が動かない場合に備え、<noscript> 内に新URLのルートへの meta refresh を用意する
+  - 表示する文言は新URLへのリンク（文字はURLそのもの）のみ。新しい文言・色は使わない
+-->
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>スキルシートメーカー</title>
+  <link rel="canonical" href="https://jime0083.github.io/" />
+  <noscript>
+    <meta http-equiv="refresh" content="0;url=https://jime0083.github.io/" />
+  </noscript>
+</head>
+<body>
+  <p><a href="https://jime0083.github.io/">https://jime0083.github.io/</a></p>
+  <script>
+    (function () {
+      var target = 'https://jime0083.github.io/' + window.location.hash;
+      window.location.replace(target);
+    })();
+  </script>
+</body>
+</html>

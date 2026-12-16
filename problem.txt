@@ -1021,6 +1021,47 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
     CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
     npm run e2e（PC 1440px・Mobile 375px、108 passed, 4 skipped、失敗0。新規追加の ads.txt テストも含めて成功）
     全てグリーン
+- 2026-12-16 progress.txt 28.3 実装完了・レビュー待ち
+  - redirect/index.html（新規。リポジトリ直下。src/・public/ には置かず、npm run build の対象外）を作成。
+    旧URL（https://jime0083.github.io/engineer-paper/）用の転送ページで、以下を満たす:
+    - インラインスクリプトで `window.location.replace('https://jime0083.github.io/' + window.location.hash)`
+      を実行し、#以降のハッシュを引き継いで新URLへ転送する（例: /engineer-paper/#/step/1 →
+      https://jime0083.github.io/#/step/1。#/terms・#/privacy は新URL側の既存の転送処理
+      （LegacyPublicRedirect、progress.txt 27.1）がさらに /terms/・/privacy/ へ転送する想定で、
+      このページでは特別扱いしていない）
+    - JavaScript が動かない場合の備えとして `<noscript>` 内に
+      `<meta http-equiv="refresh" content="0;url=https://jime0083.github.io/">` を配置（ルートへのみ。
+      ハッシュは引き継がない。スクリプトと二重に走らないよう noscript 配下に限定）
+    - `<link rel="canonical" href="https://jime0083.github.io/">` を設置
+    - `<title>` は「スキルシートメーカー」のみ。画面に表示する文言は新URLへのリンク1つのみで、
+      リンクの文字はURLそのもの（https://jime0083.github.io/）。新しい文言・新しい色は使っていない
+      （CSSの指定自体を入れていない）
+  - package.json に `"deploy:redirect": "gh-pages -d redirect -b gh-pages --nojekyll"` を追加。
+    origin（engineer-paper 自身）の gh-pages ブランチへ公開する想定で、-r は指定していない（28.1 の
+    "deploy" は -r で jime0083.github.io リポジトリ向け）。"deploy"とは名前が異なるため、"deploy" に
+    紐づく predeploy フック（npm run build）は "deploy:redirect" 実行時には働かない（npm のライフサイクル
+    フックは pre<完全一致の名前> にのみ適用されるため）。実際の `npm run deploy:redirect`・`gh-pages`
+    コマンドの実行は行っていない
+    - ⚠️ 報告: `npm run deploy:redirect` を実行すると、engineer-paper の gh-pages ブランチの既存ファイル
+      （現在アプリ本体が公開されている index.html 等）はすべて削除され、redirect/ の内容（index.html 1枚）
+      だけに置き換わる（gh-pages パッケージは既定で remove:'.' のため）。本タスクでは実行していない
+      （28.4 でユーザー承認後に実行する想定）
+  - e2e/static-server.js を改修し、`/engineer-paper/` 以下だけはリポジトリ直下の redirect/
+    ディレクトリを配信するようにした（本番の engineer-paper リポジトリの gh-pages ブランチ＝
+    https://jime0083.github.io/engineer-paper/ に相当する構成をローカルE2Eで同一オリジン内に再現）。
+    resolveRequestedPath が { baseDir, resolved } を返すよう変更し、/engineer-paper/ 以下は
+    REDIRECT_DIR、それ以外は従来どおり BUILD_DIR を基準に解決する。serveIndexFallback も baseDir を
+    引数で受け取るよう変更（build/ 側の既存の挙動・既存テストへの影響なし）
+  - e2e/redirect.spec.js（新規）: ①/engineer-paper/ を開くと https://jime0083.github.io/ へ転送される
+    ②/engineer-paper/#/step/1 を開くと https://jime0083.github.io/#/step/1 へ転送される（ハッシュ引き継ぎ）
+    ③request fixture（JS非実行）で /engineer-paper/ の静的HTMLに title・canonical・meta refresh・
+    新URLへのリンクが含まれることを確認。①②は e2e/fixtures.js の context.route
+    （同一オリジン以外は空応答でfulfill）を利用し、転送先への実際のリクエストは発生させずに
+    page.url() で要求されたURL（ナビゲーション先）を確認している
+  - 検証: npm run build（警告ゼロ。build/ に redirect/ の中身が含まれないことを find で確認）・
+    CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（PC 1440px・Mobile 375px、114 passed, 4 skipped、失敗0。新規追加の redirect.spec.js
+    3テスト×2幅＝6テストも含めて成功）全てグリーン
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）

@@ -11,6 +11,10 @@
  * - ディレクトリへのリクエスト（例: /privacy/）は、その中の index.html があれば返す
  *   （npm run build の postbuild で書き出した公開ページの静的HTML。GitHub Pages と同じ挙動）
  * - それ以外の存在しないパスは build/index.html を返す（HashRouter の SPA のため）
+ * - /engineer-paper/ 以下だけはリポジトリ直下の redirect/ ディレクトリを配信する
+ *   （progress.txt 28.3・problem.txt 問題#16。本番では engineer-paper リポジトリの gh-pages
+ *   ブランチ＝ https://jime0083.github.io/engineer-paper/ が転送ページになるため、
+ *   ローカルE2Eでも同一オリジンの /engineer-paper/ 配下として redirect/ を配信し再現する）
  *
  * 起動: node e2e/static-server.js [port]
  *       環境変数 PORT でもポート指定可（引数が優先）
@@ -21,6 +25,7 @@ const fs = require('fs');
 const path = require('path');
 
 const BUILD_DIR = path.resolve(__dirname, '..', 'build');
+const REDIRECT_DIR = path.resolve(__dirname, '..', 'redirect');
 
 const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 4173;
 
@@ -49,8 +54,10 @@ function contentTypeFor(filePath) {
 }
 
 /**
- * リクエストパスを build/ 配下の実ファイルパスに解決する。
- * build/ の外を指す場合は null を返す（パストラバーサル対策）。
+ * リクエストパスを配信元ディレクトリ配下の実ファイルパスに解決する。
+ * 通常は BUILD_DIR、/engineer-paper/ 以下だけは REDIRECT_DIR を基準にする。
+ * 配信元ディレクトリの外を指す場合は null を返す（パストラバーサル対策）。
+ * 戻り値は { baseDir, resolved }（baseDir は見つからない場合のフォールバック先の判定に使う）。
  */
 function resolveRequestedPath(requestUrl) {
   let pathname;
@@ -61,16 +68,22 @@ function resolveRequestedPath(requestUrl) {
     return null;
   }
 
-  // 先頭の "/" を取り除き、BUILD_DIR からの相対パスとして結合する
-  const relativePath = pathname.replace(/^\/+/, '');
-  const resolved = path.resolve(BUILD_DIR, relativePath);
+  let baseDir = BUILD_DIR;
+  let relativePath = pathname.replace(/^\/+/, '');
 
-  const buildDirWithSep = BUILD_DIR.endsWith(path.sep) ? BUILD_DIR : BUILD_DIR + path.sep;
-  if (resolved !== BUILD_DIR && !resolved.startsWith(buildDirWithSep)) {
+  if (pathname === '/engineer-paper' || pathname.startsWith('/engineer-paper/')) {
+    baseDir = REDIRECT_DIR;
+    relativePath = pathname.replace(/^\/engineer-paper\/?/, '');
+  }
+
+  const resolved = path.resolve(baseDir, relativePath);
+
+  const baseDirWithSep = baseDir.endsWith(path.sep) ? baseDir : baseDir + path.sep;
+  if (resolved !== baseDir && !resolved.startsWith(baseDirWithSep)) {
     return null;
   }
 
-  return resolved;
+  return { baseDir, resolved };
 }
 
 function serveFile(res, filePath) {
@@ -85,8 +98,8 @@ function serveFile(res, filePath) {
   });
 }
 
-function serveIndexFallback(res) {
-  const indexPath = path.join(BUILD_DIR, 'index.html');
+function serveIndexFallback(res, baseDir) {
+  const indexPath = path.join(baseDir, 'index.html');
   fs.stat(indexPath, (err, stats) => {
     if (err || !stats.isFile()) {
       res.writeHead(404);
@@ -104,12 +117,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const resolved = resolveRequestedPath(req.url);
-  if (!resolved) {
+  const result = resolveRequestedPath(req.url);
+  if (!result) {
     res.writeHead(400);
     res.end('Bad Request');
     return;
   }
+  const { baseDir, resolved } = result;
 
   fs.stat(resolved, (err, stats) => {
     if (!err && stats.isFile()) {
@@ -125,13 +139,13 @@ const server = http.createServer((req, res) => {
           serveFile(res, indexPath);
           return;
         }
-        serveIndexFallback(res);
+        serveIndexFallback(res, baseDir);
       });
       return;
     }
 
-    // 存在しないパスは build/index.html へフォールバック（SPA）
-    serveIndexFallback(res);
+    // 存在しないパスは baseDir の index.html へフォールバック（SPAのbuild/、または redirect/）
+    serveIndexFallback(res, baseDir);
   });
 });
 
