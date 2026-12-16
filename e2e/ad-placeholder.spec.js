@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 /**
  * 広告枠の非表示化（progress.txt 27.6・problem.txt 問題#16）。

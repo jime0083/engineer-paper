@@ -1,5 +1,8 @@
 // @ts-check
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
+// 「お問い合わせフォームボタンは別タブで開く」テストだけは例外として素の @playwright/test を使う
+// （progress.txt 27.7・problem.txt 問題#30。理由は該当テストのコメント参照）
+const rawPlaywright = require('@playwright/test');
 
 /**
  * 公開ページ（通常URL表示）と旧ハッシュURL転送のテスト（progress.txt 27.1・27.2・27.3）。
@@ -227,20 +230,6 @@ test.describe('公開ページ（問い合わせ /contact/）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('/contact/ のフォームボタンは別タブ（新しいページ）で開く', async ({ page, context }) => {
-    await page.goto('/contact/');
-
-    const [popup] = await Promise.all([
-      context.waitForEvent('page'),
-      page.getByRole('link', { name: 'お問い合わせフォームを開く' }).click(),
-    ]);
-
-    // フォームへの実際の送信は行わない。別タブで開かれ、URLがフォームを指していることのみ確認する
-    await popup.waitForLoadState('domcontentloaded');
-    expect(popup.url()).toContain('docs.google.com/forms/');
-    await popup.close();
-  });
-
   test('/contact/ は375pxで横スクロールが発生しない', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'Mobile-375', 'このテストは Mobile-375 プロジェクトでのみ実行する');
 
@@ -251,6 +240,51 @@ test.describe('公開ページ（問い合わせ /contact/）', () => {
     const viewportWidth = testInfo.project.use.viewport?.width ?? page.viewportSize()?.width;
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(viewportWidth);
+  });
+});
+
+// 例外（progress.txt 27.7・problem.txt 問題#30）: このテストだけは別タブで実際に
+// Googleフォームへ遷移してURLを確認する必要がある。e2e/fixtures.js の拡張（同一オリジン
+// 以外のリクエストを全て止める）は使わず、素の @playwright/test を使ったうえで、
+// このテスト専用の route を敷く。
+//   - 許可するのは「Googleフォームの画面（docs.google.com/forms/配下）への最上位ナビゲーション
+//     （resourceType: document）」のみ。フォームのURLを確認するために実際に遷移先へ到達する
+//     必要があるため
+//   - それ以外（/contact/ ページ自身が読み込む AdSense 等の外部スクリプトや、フォーム画面が
+//     読み込むCSS・画像・フォント等のサブリソース）は、他のテストと同様に空応答で止める。
+//     フォーム画面を見た目まで正しく表示する必要はなく、URLの確認のみが目的のため
+//   - フォームへの実際の送信（submit）は行わない
+rawPlaywright.test.describe('公開ページ（問い合わせ /contact/・外部URL遷移の確認）', () => {
+  rawPlaywright.test('/contact/ のフォームボタンは別タブ（新しいページ）で開く', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const GOOGLE_FORMS_PREFIX = 'https://docs.google.com/forms/';
+
+    await context.route('**/*', (route) => {
+      const request = route.request();
+      const url = request.url();
+      const isSameOrigin = baseURL && url.startsWith(baseURL);
+      const isFormsNavigation = request.isNavigationRequest() && url.startsWith(GOOGLE_FORMS_PREFIX);
+      if (isSameOrigin || isFormsNavigation) {
+        route.continue();
+        return;
+      }
+      route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
+
+    await page.goto('/contact/');
+
+    const [popup] = await Promise.all([
+      context.waitForEvent('page'),
+      page.getByRole('link', { name: 'お問い合わせフォームを開く' }).click(),
+    ]);
+
+    // フォームへの実際の送信は行わない。別タブで開かれ、URLがフォームを指していることのみ確認する
+    await popup.waitForLoadState('domcontentloaded');
+    rawPlaywright.expect(popup.url()).toContain('docs.google.com/forms/');
+    await popup.close();
   });
 });
 

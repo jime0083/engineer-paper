@@ -1640,6 +1640,37 @@ react-router-dom の内部依存ではなく無関係な別パッケージであ
 ### 修正計画
 - progress.txt 27.7: E2E 全体で、同じオリジン以外へのリクエストを止める（AdSense のスクリプトタグ自体は index.html に残す）
 
+### 修正内容: 2026-12-16（progress.txt 27.7 実装担当）
+- e2e/fixtures.js を新規作成。`@playwright/test` の `test` を `context` フィクスチャで拡張し、
+  同一オリジン（baseURL）以外へのリクエストは route.fulfill() で空応答を返して即終了する
+  （実際のネットワークへは送らない）。page フィクスチャは context フィクスチャに乗るため、
+  page を使う既存テストにもそのまま効く
+- route.abort() ではなく route.fulfill() を採用: abort() だとブラウザが
+  "Failed to load resource: net::ERR_FAILED" というコンソールエラーを出し、
+  e2e/public-pages.spec.js の既存の「コンソールエラーが無いこと」の検査
+  （/guide/・/about/・/contact/ の3テスト）を壊すことが実測で判明したため
+- e2e/smoke.spec.js・e2e/ad-placeholder.spec.js・e2e/initial-hidden.spec.js・
+  e2e/public-pages.spec.js の import を `@playwright/test` から `./fixtures` に変更
+- 例外（1件）: e2e/public-pages.spec.js の「/contact/ のフォームボタンは別タブ（新しいページ）で開く」
+  テストのみ、素の @playwright/test を使い、このテスト専用の route を敷いた。
+  許可するのは「Googleフォーム（docs.google.com/forms/配下）への最上位ナビゲーション
+  （resourceType: document）」のみで、それ以外（/contact/ページ自身が読み込むAdSense等や、
+  フォーム画面のCSS・画像・フォント等のサブリソース）は他のテストと同様に空応答で止める。
+  （計測で確認: 最初に全面許可で試したところ、AdSenseの実際の広告リクエスト
+  （googleads.g.doubleclick.net 等、1テストあたり50件超）まで通ってしまうことが分かったため、
+  ナビゲーション1件のみに絞った）
+- フォームへの実際の送信（submit）は行っていない
+
+### 検証（2026-12-16）
+- npm run e2e 実行中の外部リクエストを一時的に計測（終了後に計測コードは削除）:
+  - 例外テスト以外の全テスト: 同一オリジン以外へのリクエストは0件（AdSenseスクリプトへのリクエスト
+    108件は全てブラウザから実際のネットワークに出る前にfulfillで止まっている）
+  - 例外テスト（PC-1440・Mobile-375の2プロジェクト分）: docs.google.com/forms/ への
+    ナビゲーションのみ2件。AdSense等への通信は0件
+- npm run e2e: 106 passed / 4 skipped（375px専用テストのPC側スキップ）/ 0 failed
+- npm run build: 警告ゼロでCompiled successfully。git diff で public/・src/ に差分なし（本番ビルドの中身は不変）
+- CI=true npm test -- --watchAll=false: 5 suites / 10 tests 全てPASS
+
 ### ステータス
-- 未着手（2026-12-16）
+- 解決済み（2026-12-16 レビューPASS）
 ================================================================================
