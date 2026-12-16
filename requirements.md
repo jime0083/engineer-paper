@@ -83,7 +83,7 @@
   - ルートにある現在の案内ページ（index.html）は置き換える
   - 旧URL https://jime0083.github.io/engineer-paper/ は新URLへ転送する（engineer-paper の gh-pages に転送ページを置く）
   - ブラウザ内の入力データは同一オリジン（jime0083.github.io）のため移設の影響を受けない
-- ads.txt: ルートに設置（AdSense 画面に表示される行と一致させる）
+- ads.txt: ルートに設置（AdSense 画面に表示される行と一致させる）。内容は「google.com, pub-2574956124078440, DIRECT, f08c47fec0942fa0」の1行（2026-12-16 AdSense 画面で確認）
 - 公開ページを通常URLの中身入りHTMLとして書き出す（方式は 2026-12-10 決定。Phase 26.1 の検証結果）
   - ルーティング: HashRouter は維持。App.js の最上位で location.pathname（PUBLIC_URL を除き末尾スラッシュを正規化）を判定し、
     /guide /about /contact /terms /privacy は HashRouter の外で各ページを表示する。それ以外は従来どおり HashRouter

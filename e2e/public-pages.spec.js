@@ -358,6 +358,16 @@ test.describe('sitemap.xml / robots.txt（progress.txt 27.4）', () => {
     const body = await response.text();
     expect(body).toContain('Sitemap: https://jime0083.github.io/sitemap.xml');
   });
+
+  test('ads.txt が AdSense 管理画面の推奨行と一致する（progress.txt 28.2・problem.txt 問題#16）', async ({
+    request,
+  }) => {
+    const response = await request.get('/ads.txt');
+    expect(response.status()).toBe(200);
+
+    const body = await response.text();
+    expect(body).toBe('google.com, pub-2574956124078440, DIRECT, f08c47fec0942fa0\n');
+  });
 });
 
 /**

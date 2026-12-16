@@ -982,6 +982,45 @@ PDFを完全一致させるアプローチは環境差(html2canvasのフォン�
     広告枠が無く・横スクロールも発生せず・本文の幅と中央寄せが崩れていないことを目視確認。
     AD_ENABLED を一時的に true に変えてビルドし直し、広告枠（左右・下の「広告」ラベル付きグレー枠）が
     再び表示されることを確認した上で false に戻し、ビルド・テストを再度グリーンにして完了した
+- 2026-12-16 progress.txt 28.1 実装完了・レビュー待ち
+  - package.json の deploy スクリプトを、gh-pages パッケージ（v6.3.0）の -r（--repo）・-b（--branch）・--nojekyll
+    オプションを使って jime0083/jime0083.github.io の main ブランチ向けに変更
+    （変更前: `gh-pages -d build` → 変更後:
+    `gh-pages -d build -r https://github.com/jime0083/jime0083.github.io.git -b main --nojekyll`）。
+    predeploy（npm run build。postbuild で prerender.js も実行）はそのまま維持
+  - --nojekyll は、gh api で jime0083/jime0083.github.io の Pages 設定を読み取り確認したところ
+    build_type が "legacy"（Jekyll 処理が既定で有効）だったため付与した。現在の build/ 配下を実際に
+    ビルドして確認した結果、Jekyll が既定で除外する「_」始まり・「.」始まりのファイル／ディレクトリは
+    build/.DS_Store・build/images/.DS_Store のみで、これらは gh-pages の dotfiles オプション
+    （既定 false）で元々 push 対象から除外される。そのため今回の build 内容では実害は出ていないが、
+    今後 webpack のチャンク命名等で該当ファイルが増えても除外されないよう、GitHub公式の対策
+    （https://github.blog/2009-12-29-bypassing-jekyll-on-github-pages/ 、gh-pages README 記載のオプション）
+    に沿って --nojekyll を付けることにした（ハードコードではなく、将来のファイル構成にも効く恒久対応）
+  - 旧URL（engineer-paper の gh-pages）向けの転送公開は 28.3 で別名のスクリプト（例: deploy:redirect）を
+    追加する想定とし、今回の "deploy" とは名前が衝突しない。npm の pre/post フックは "deploy" という
+    完全一致の名前にのみ適用されるため、28.3 で別名スクリプトを追加しても predeploy が二重に動くことはない
+  - 実際の `npm run deploy` 実行や gh-pages コマンドの実行は行っていない（本物の公開リポジトリへのpushを
+    避けるため）。gh-pages には dry-run 機能が無いため、node_modules/gh-pages/bin/gh-pages.js（CLIのオプション
+    定義）と README を読んで各オプションの意味を確認する方法で検証した
+  - jime0083/jime0083.github.io は gh api で読み取りのみ確認（書き込みなし）。main の index.html は現在、
+    案内ページ（「jime0083 GitHub Pages」の見出しと /engineer-paper/ へのリンクのみ）1枚で、今回の deploy を
+    実行すると、この index.html を含め既存ファイルは build/ の内容に置き換わる
+    （gh-pages は既定で remove: '.' のため、src に一致しない既存ファイルを削除してから push する）
+  - 検証: npm run build（警告ゼロ）・CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（106 passed, 4 skipped、失敗0）全てグリーン
+- 2026-12-16 progress.txt 28.2 実装完了・レビュー待ち
+  - manual-work W6.2（2026-12-16 完了済み）で確認済みの AdSense 画面の推奨行をもとに public/ads.txt を新規作成。
+    内容は `google.com, pub-2574956124078440, DIRECT, f08c47fec0942fa0`（1行・末尾改行1つ・UTF-8 BOM無し）のみで、
+    1文字も変更していない
+  - e2e/static-server.js の MIME 対応表（既存）を確認し、.txt は既に `text/plain; charset=utf-8` で配信される設定
+    だったため変更不要（robots.txt と同じ扱い）
+  - e2e/public-pages.spec.js の「sitemap.xml / robots.txt」describe 内に、/ads.txt を取得して内容が
+    上記1行（末尾改行込み）と完全一致することを確認するテストを追加（fixtures.js の test/expect をそのまま使用。
+    他ファイルは変更していない）
+  - 検証: npm run build（警告ゼロ。build/ads.txt が出力され public/ads.txt とバイト一致を確認）・
+    CI=true npm test -- --watchAll=false（5 suites / 10 tests 全て passed）・
+    npm run e2e（PC 1440px・Mobile 375px、108 passed, 4 skipped、失敗0。新規追加の ads.txt テストも含めて成功）
+    全てグリーン
 ================================================================================
 
 ## 問題 #17: ビルド時に既存の ESLint 警告が1件出る（PAGE_WIDTH 未使用）

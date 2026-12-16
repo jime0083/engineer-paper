@@ -668,10 +668,10 @@
 
 ## Phase 28: ルート jime0083.github.io への移設 ※problem.txt 問題#16
 ================================================================================
-- [ ] 28.1 デプロイ先の変更（担当: impl）
+- [x] 28.1 デプロイ先の変更（担当: impl）✅ 2026-12-16 レビューPASS
   内容: package.json の homepage と deploy を jime0083/jime0083.github.io の main 向けに変更（実行はしない）
   完了条件: ①ローカルで / 直下配信を想定したビルドが E2E グリーン ②deploy コマンドの差分が報告されている
-- [ ] 28.2 ads.txt の追加（担当: impl）※開始前確認: manual-work W6.2 完了必須
+- [x] 28.2 ads.txt の追加（担当: impl）✅ 2026-12-16 レビューPASS ※開始前確認: manual-work W6.2 完了必須（2026-12-16 完了済み）
   完了条件: ①public/ads.txt が AdSense 画面の推奨行と一致 ②build/ads.txt が出力される
 - [ ] 28.3 旧URL転送ページ（担当: impl）
   内容: engineer-paper の gh-pages に置く転送用 index.html（新URLへ転送＋リンク表示）を作成（公開はしない）
