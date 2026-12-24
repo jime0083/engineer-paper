@@ -39,8 +39,12 @@ function dataRowOf(index) {
   return 5 + index * 2;
 }
 
-function buildLongText(prefix) {
-  return `${prefix}に関する詳細な内容を記載します。`.repeat(4).slice(0, 140);
+// requirements.md §4b-1（2026-12-25 変更・problem.txt 変更#36）の上限（概要・担当範囲は60文字、
+// 業務内容は200文字）を超えないように、指定した文字数ぴったりの長文を作る
+function buildLongText(prefix, maxLength) {
+  const unit = `${prefix}に関する詳細な内容を記載します。`;
+  const repeated = unit.repeat(Math.ceil(maxLength / unit.length) + 1);
+  return repeated.slice(0, maxLength);
 }
 
 function buildFixtureWorkHistories() {
@@ -52,9 +56,9 @@ function buildFixtureWorkHistories() {
       endPeriod: { year: String(2018 + i), month: '3' },
       isCurrentJob: false,
       projectName: `基幹システム刷新プロジェクト${n}`,
-      summary: buildLongText('概要'),
-      scope: buildLongText('担当範囲'),
-      duties: buildLongText('業務内容'),
+      summary: buildLongText('概要', 60),
+      scope: buildLongText('担当範囲', 60),
+      duties: buildLongText('業務内容', 200),
       phases: [WORK_PHASES[i % WORK_PHASES.length], WORK_PHASES[(i + 3) % WORK_PHASES.length]],
       role: 'PM',
       scale: '10名規模',

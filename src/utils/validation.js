@@ -2,6 +2,8 @@
  * バリデーションユーティリティ
  */
 
+import { WORK_HISTORY_TEXT_LIMITS } from '../config/workHistoryLimits';
+
 /**
  * 必須チェック
  */
@@ -179,10 +181,11 @@ export function validateWorkHistories(workHistories) {
   let hasError = false;
 
   // 概要・担当範囲・業務内容は任意入力。入力された場合のみ文字数・行数をチェックする
+  // 項目ごとの上限は src/config/workHistoryLimits.js（WorkHistoryCard の maxLength と共通）
   const freeTextFields = [
-    { key: 'summary', label: '概要' },
-    { key: 'scope', label: '担当範囲' },
-    { key: 'duties', label: '業務内容' },
+    { key: 'summary', ...WORK_HISTORY_TEXT_LIMITS.summary },
+    { key: 'scope', ...WORK_HISTORY_TEXT_LIMITS.scope },
+    { key: 'duties', ...WORK_HISTORY_TEXT_LIMITS.duties },
   ];
 
   workHistories.forEach((history, index) => {
@@ -199,13 +202,13 @@ export function validateWorkHistories(workHistories) {
       historyErrors.projectName = 'プロジェクト名を入力してください';
       hasError = true;
     }
-    freeTextFields.forEach(({ key, label }) => {
+    freeTextFields.forEach(({ key, label, maxLength, maxLines }) => {
       const value = history[key];
-      if (!isWithinLength(value, 150)) {
-        historyErrors[key] = `${label}は150文字以内で入力してください`;
+      if (!isWithinLength(value, maxLength)) {
+        historyErrors[key] = `${label}は${maxLength}文字以内で入力してください`;
         hasError = true;
-      } else if (!isWithinLines(value, 5)) {
-        historyErrors[key] = `${label}は5行以内で入力してください`;
+      } else if (!isWithinLines(value, maxLines)) {
+        historyErrors[key] = `${label}は${maxLines}行以内で入力してください`;
         hasError = true;
       }
     });

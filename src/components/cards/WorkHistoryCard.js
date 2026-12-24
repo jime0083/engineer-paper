@@ -4,6 +4,7 @@ import TextArea from '../common/TextArea';
 import YearMonthInput from '../common/YearMonthInput';
 import Checkbox from '../common/Checkbox';
 import WORK_PHASES from '../../config/workPhases';
+import { WORK_HISTORY_TEXT_LIMITS } from '../../config/workHistoryLimits';
 import './WorkHistoryCard.css';
 
 /**
@@ -217,8 +218,8 @@ function WorkHistoryCard({
             onChange={handleFieldChange}
             placeholder="プロジェクトの目的や全体像を記入してください"
             rows={5}
-            maxLength={150}
-            maxLines={5}
+            maxLength={WORK_HISTORY_TEXT_LIMITS.summary.maxLength}
+            maxLines={WORK_HISTORY_TEXT_LIMITS.summary.maxLines}
             showCount
             error={errors.summary}
           />
@@ -230,8 +231,8 @@ function WorkHistoryCard({
             onChange={handleFieldChange}
             placeholder="担当した範囲を記入してください"
             rows={5}
-            maxLength={150}
-            maxLines={5}
+            maxLength={WORK_HISTORY_TEXT_LIMITS.scope.maxLength}
+            maxLines={WORK_HISTORY_TEXT_LIMITS.scope.maxLines}
             showCount
             error={errors.scope}
           />
@@ -243,8 +244,8 @@ function WorkHistoryCard({
             onChange={handleFieldChange}
             placeholder="担当した業務の内容を記入してください"
             rows={5}
-            maxLength={150}
-            maxLines={5}
+            maxLength={WORK_HISTORY_TEXT_LIMITS.duties.maxLength}
+            maxLines={WORK_HISTORY_TEXT_LIMITS.duties.maxLines}
             showCount
             error={errors.duties}
           />

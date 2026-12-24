@@ -1,12 +1,16 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { FormProvider } from '../context/FormContext';
+import { useEffect } from 'react';
+import { FormProvider, useFormContext } from '../context/FormContext';
+import { migrateData } from '../utils/fileHandler';
 import WorkHistoryPage from './WorkHistoryPage';
 
 /**
- * 職務経歴ページ（WorkHistoryCard）の画面テスト（progress.txt 30.2・requirements.md §4b-1）。
+ * 職務経歴ページ（WorkHistoryCard）の画面テスト（progress.txt 30.2・31.1・requirements.md §4b-1）。
  * - 概要・担当範囲・業務内容・担当工程が仕様どおりの並び順・文言で表示される
  * - 入力値が保持され、確認済み（OK）→編集で戻っても値が残る
+ * - 文字数表示が新しい上限（概要・担当範囲は60文字・3行、業務内容は200文字・7行）どおり
+ * - 上限を超える保存JSONを読み込んだ場合、切り詰めずに表示され「次へ」でエラーになる（problem.txt 変更#36）
  */
 
 function renderWorkHistoryPage() {
@@ -14,6 +18,27 @@ function renderWorkHistoryPage() {
     <MemoryRouter initialEntries={['/step/5']}>
       <FormProvider>
         <WorkHistoryPage />
+      </FormProvider>
+    </MemoryRouter>
+  );
+}
+
+// テスト用データを読み込んでから WorkHistoryPage を描画するラッパー
+// （保存済みJSON相当のデータを loadData＝migrateData 経由で読み込む想定。ConfirmPage.test.js と同じ方式）
+function LoadAndRenderWorkHistoryPage({ data }) {
+  const { loadData } = useFormContext();
+  useEffect(() => {
+    loadData(migrateData(data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <WorkHistoryPage />;
+}
+
+function renderWorkHistoryPageWithData(data) {
+  render(
+    <MemoryRouter initialEntries={['/step/5']}>
+      <FormProvider>
+        <LoadAndRenderWorkHistoryPage data={data} />
       </FormProvider>
     </MemoryRouter>
   );
@@ -114,5 +139,52 @@ describe('職務経歴カード（WorkHistoryCard）', () => {
     expect(screen.getByRole('checkbox', { name: '要件定義' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '基本設計' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '詳細設計' })).not.toBeChecked();
+  });
+
+  test('文字数表示が新しい上限どおり（概要・担当範囲は60文字・3行、業務内容は200文字・7行）', () => {
+    renderWorkHistoryPage();
+
+    expect(screen.getAllByText('0 / 60文字')).toHaveLength(2); // 概要・担当範囲
+    expect(screen.getAllByText('0 / 3行')).toHaveLength(2); // 概要・担当範囲
+    expect(screen.getByText('0 / 200文字')).toBeInTheDocument();
+    expect(screen.getByText('0 / 7行')).toBeInTheDocument(); // 業務内容
+  });
+
+  test('上限を超える保存JSONは切り詰めずに読み込まれ、「次へ」でエラーになる（problem.txt 変更#36）', () => {
+    const overLimitSummary = 'あ'.repeat(61); // 60文字の上限を1文字超える
+    const overLimitDuties = 'い'.repeat(201); // 200文字の上限を1文字超える
+
+    renderWorkHistoryPageWithData({
+      workHistories: [
+        {
+          id: 1,
+          startPeriod: { year: '2020', month: '4' },
+          endPeriod: { year: '2021', month: '3' },
+          isCurrentJob: false,
+          projectName: '長文テストプロジェクト',
+          summary: overLimitSummary,
+          scope: '',
+          duties: overLimitDuties,
+          phases: [],
+          role: '',
+          scale: '',
+          languages: '',
+          tools: '',
+          isConfirmed: false,
+        },
+      ],
+    });
+
+    // 切り詰めずにそのまま表示される
+    expect(screen.getByLabelText('概要')).toHaveValue(overLimitSummary);
+    expect(screen.getByLabelText('業務内容')).toHaveValue(overLimitDuties);
+
+    fireEvent.click(screen.getByRole('button', { name: /次へ/ }));
+
+    expect(
+      screen.getByText('入力内容にエラーがあります。各職務経歴の必須項目を確認してください。')
+    ).toBeInTheDocument();
+    expect(screen.getByText('概要は60文字以内で入力してください')).toBeInTheDocument();
+    expect(screen.getByText('業務内容は200文字以内で入力してください')).toBeInTheDocument();
   });
 });

@@ -160,7 +160,7 @@ function SkillSheetGuide({ showTitle = true, withWrapper = true, showWorkHistory
                   <h4 className="guide-subsection-title">書くときの注意</h4>
                   <ul className="guide-work-history-list">
                     <li>お客様の会社名やサービス名など、守秘義務のある情報は書かないようにしましょう。「大手EC企業」のように、業界や規模で表すと安心です。</li>
-                    <li>各項目は150文字までです。要点をしぼって、読みやすく書きましょう。</li>
+                    <li>概要と担当範囲は60文字・3行、業務内容は200文字・7行までです。要点をしぼって、読みやすく書きましょう。</li>
                   </ul>
                 </div>
               </div>
