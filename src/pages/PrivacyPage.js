@@ -25,7 +25,7 @@ function PrivacyPage() {
     <div className="legal-page">
       <div className="legal-container">
         <h1 className="legal-title">プライバシーポリシー</h1>
-        <p className="legal-updated">最終更新日: 2026年3月3日</p>
+        <p className="legal-updated">最終更新日: 2026年12月24日</p>
 
         <div className="legal-content">
           <section className="legal-section">
@@ -120,7 +120,7 @@ function PrivacyPage() {
 
             <h3>4.2 Google AdSense</h3>
             <p>
-              本サービスでは、広告配信のためにGoogle AdSenseを使用しています。Google AdSenseは、Cookieを使用してユーザーの興味に基づいた広告を表示します。
+              本サービスでは、広告配信のためにGoogle AdSenseを使用しています。Google AdSenseは、Cookieを使用してユーザーの興味に基づいた広告を表示します。Google などの第三者配信事業者は Cookie を使用して、ユーザーが本サービスや他のウェブサイトに過去にアクセスした際の情報に基づいて広告を配信します。
             </p>
             <p>
               広告のパーソナライズを無効にするには、
