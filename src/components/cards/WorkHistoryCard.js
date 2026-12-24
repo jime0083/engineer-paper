@@ -3,6 +3,7 @@ import TextInput from '../common/TextInput';
 import TextArea from '../common/TextArea';
 import YearMonthInput from '../common/YearMonthInput';
 import Checkbox from '../common/Checkbox';
+import WORK_PHASES from '../../config/workPhases';
 import './WorkHistoryCard.css';
 
 /**
@@ -61,6 +62,14 @@ function WorkHistoryCard({
     const { name, value, type, checked } = event.target;
     const newValue = type === 'checkbox' ? checked : value;
     onChange(index, { ...workHistory, [name]: newValue });
+  };
+
+  const handlePhaseToggle = (phase) => {
+    const currentPhases = workHistory.phases || [];
+    const newPhases = currentPhases.includes(phase)
+      ? currentPhases.filter((p) => p !== phase)
+      : [...currentPhases, phase];
+    onChange(index, { ...workHistory, phases: newPhases });
   };
 
   const handleToggle = () => {
@@ -202,16 +211,59 @@ function WorkHistoryCard({
           />
 
           <TextArea
-            label="業務概要"
-            name="description"
-            value={workHistory.description || ''}
+            label="概要"
+            name="summary"
+            value={workHistory.summary || ''}
+            onChange={handleFieldChange}
+            placeholder="プロジェクトの目的や全体像を記入してください"
+            rows={5}
+            maxLength={150}
+            maxLines={5}
+            showCount
+            error={errors.summary}
+          />
+
+          <TextArea
+            label="担当範囲"
+            name="scope"
+            value={workHistory.scope || ''}
+            onChange={handleFieldChange}
+            placeholder="担当した範囲を記入してください"
+            rows={5}
+            maxLength={150}
+            maxLines={5}
+            showCount
+            error={errors.scope}
+          />
+
+          <TextArea
+            label="業務内容"
+            name="duties"
+            value={workHistory.duties || ''}
             onChange={handleFieldChange}
             placeholder="担当した業務の内容を記入してください"
-            rows={6}
-            maxLength={300}
-            maxLines={10}
+            rows={5}
+            maxLength={150}
+            maxLines={5}
             showCount
+            error={errors.duties}
           />
+
+          <div className="work-history-card-phases">
+            <span className="work-history-card-phases-label">担当工程</span>
+            <div className="work-history-card-phases-options">
+              {WORK_PHASES.map((phase) => (
+                <Checkbox
+                  key={phase}
+                  label={phase}
+                  name={`phase-${phase}`}
+                  checked={(workHistory.phases || []).includes(phase)}
+                  onChange={() => handlePhaseToggle(phase)}
+                  className="work-history-card-phase-checkbox"
+                />
+              ))}
+            </div>
+          </div>
 
           <div className="work-history-card-row">
             <TextInput

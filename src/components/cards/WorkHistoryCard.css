@@ -198,6 +198,28 @@
   font-weight: var(--font-weight-medium);
 }
 
+.work-history-card-phases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.work-history-card-phases-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.work-history-card-phases-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.work-history-card-phase-checkbox {
+  flex: 0 0 auto;
+}
+
 .work-history-card-row {
   display: flex;
   gap: var(--spacing-md);

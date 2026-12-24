@@ -36,3 +36,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Claude Code の並行作業用 worktree
+/.claude/worktrees/
