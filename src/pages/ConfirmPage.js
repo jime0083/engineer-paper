@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFormContext } from '../context/FormContext';
 import { downloadAsJson } from '../utils/fileHandler';
+import WORK_PHASES from '../config/workPhases';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import StepIndicator from '../components/common/StepIndicator';
@@ -54,6 +55,14 @@ function ConfirmPage() {
     return `${profile.lastName} ${profile.firstName}`;
   };
 
+  // 担当工程の表示用（選んだ工程をWORK_PHASESの順で結合）
+  const displayPhases = (phases) => {
+    const selected = WORK_PHASES.filter((phase) => phases && phases.includes(phase));
+    return selected.length > 0 ? selected.join('／') : '-';
+  };
+
+  const enteredWorkHistories = formData.workHistories.filter((history) => history.projectName);
+
   return (
     <div className="step-page">
       <StepIndicator currentStep={9} />
@@ -102,6 +111,36 @@ function ConfirmPage() {
               <span className="confirm-summary-label">経歴数</span>
               <span className="confirm-summary-value">{formData.careers.filter(c => c.company).length}件</span>
             </div>
+          </div>
+
+          {/* 職務経歴の詳細（概要・担当範囲・業務内容・担当工程） */}
+          <div className="confirm-workhistory-list">
+            <h3 className="confirm-section-subtitle">職務経歴</h3>
+            {enteredWorkHistories.length > 0 ? (
+              enteredWorkHistories.map((history) => (
+                <div className="confirm-workhistory-item" key={history.id}>
+                  <p className="confirm-workhistory-project">{history.projectName}</p>
+                  <div className="confirm-workhistory-field">
+                    <span className="confirm-workhistory-field-label">概要</span>
+                    <p className="confirm-workhistory-field-value">{history.summary || '-'}</p>
+                  </div>
+                  <div className="confirm-workhistory-field">
+                    <span className="confirm-workhistory-field-label">担当範囲</span>
+                    <p className="confirm-workhistory-field-value">{history.scope || '-'}</p>
+                  </div>
+                  <div className="confirm-workhistory-field">
+                    <span className="confirm-workhistory-field-label">業務内容</span>
+                    <p className="confirm-workhistory-field-value">{history.duties || '-'}</p>
+                  </div>
+                  <div className="confirm-workhistory-field">
+                    <span className="confirm-workhistory-field-label">担当工程</span>
+                    <p className="confirm-workhistory-field-value">{displayPhases(history.phases)}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="confirm-workhistory-empty">未入力</p>
+            )}
           </div>
 
           <div className="confirm-preview-area">

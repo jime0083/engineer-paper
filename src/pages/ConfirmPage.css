@@ -64,6 +64,66 @@
   color: var(--color-text-primary);
 }
 
+.confirm-workhistory-list {
+  text-align: left;
+  margin-bottom: var(--spacing-xl);
+}
+
+.confirm-section-subtitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--spacing-md) 0;
+  text-align: center;
+}
+
+.confirm-workhistory-item {
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  background-color: var(--color-gray-50);
+  border-radius: var(--border-radius-md);
+}
+
+.confirm-workhistory-item:last-child {
+  margin-bottom: 0;
+}
+
+.confirm-workhistory-project {
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.confirm-workhistory-field {
+  margin-bottom: var(--spacing-sm);
+}
+
+.confirm-workhistory-field:last-child {
+  margin-bottom: 0;
+}
+
+.confirm-workhistory-field-label {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.confirm-workhistory-field-value {
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.confirm-workhistory-empty {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
 .confirm-actions {
   display: flex;
   justify-content: center;
