@@ -717,7 +717,7 @@
 - [ ] 29.1d プライバシーポリシーに AdSense の必須記載を追記 ※problem.txt 問題#33（担当: impl）
   内容: PrivacyPage.js の「4.2 Google AdSense」に承認済みの一文を追加し、最終更新日を更新（requirements.md §4-2）
   完了条件: ①/privacy/ に文言どおり表示（静的HTMLにも入る） ②ほかの条文は変わらない ③build 警告ゼロ・Jest・e2e グリーン
-- [ ] 29.1e 完了画面の「おすすめサービス」を非表示に ※problem.txt 問題#34（担当: impl）
+- [x] 29.1e 完了画面の「おすすめサービス」を非表示に ※problem.txt 問題#34（担当: impl）
   内容: 設定1か所（例: src/config/affiliateConfig.js）で表示を切り替え、URL 未設定の今は見出しごと描画しない
   完了条件: ①#/step/10 に「おすすめサービス」とボタンが出ない ②設定を変えれば表示される ③完了画面のレイアウトが崩れない ④build 警告ゼロ・Jest・e2e グリーン
 - [ ] 29.1c Search Console の所有権確認用のタグ（またはファイル）を設置して公開（担当: impl）※開始前確認: manual-work W6.6 でタグを受け取ること

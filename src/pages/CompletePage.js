@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFormContext } from '../context/FormContext';
+import { FREELANCE_AFFILIATE_URL, CAREER_AFFILIATE_URL } from '../config/affiliateConfig';
 import { downloadAsJson } from '../utils/fileHandler';
 import { downloadPdf, generateFileName } from '../utils/pdfGenerator';
 import { downloadWord, generateWordFileName } from '../utils/wordGenerator';
@@ -28,6 +29,10 @@ function CompletePage() {
   const [success, setSuccess] = useState(null);
 
   const isDownloading = isDownloadingPdf || isDownloadingWord || isDownloadingExcel;
+
+  // requirements.md §4-2・problem.txt 問題#34: 2つの提携先URLが両方設定されたときだけ
+  // 「おすすめサービス」の見出し・ボタンを表示する（未設定の間は見出しごと描画しない）。
+  const showAffiliateSection = Boolean(FREELANCE_AFFILIATE_URL) && Boolean(CAREER_AFFILIATE_URL);
 
   const handleDownloadPDF = async () => {
     if (!templateRef.current) return;
@@ -175,27 +180,29 @@ function CompletePage() {
             </Button>
           </div>
 
-          <div className="affiliate-section">
-            <h4 className="affiliate-title">おすすめサービス</h4>
-            <div className="affiliate-links">
-              <a
-                href="#freelance"
-                className="affiliate-link affiliate-link--freelance"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="affiliate-link-text">案件を探しているフリーランスの方はこちら</span>
-              </a>
-              <a
-                href="#career"
-                className="affiliate-link affiliate-link--career"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="affiliate-link-text">転職を考えている方はこちら</span>
-              </a>
+          {showAffiliateSection && (
+            <div className="affiliate-section">
+              <h4 className="affiliate-title">おすすめサービス</h4>
+              <div className="affiliate-links">
+                <a
+                  href={FREELANCE_AFFILIATE_URL}
+                  className="affiliate-link affiliate-link--freelance"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="affiliate-link-text">案件を探しているフリーランスの方はこちら</span>
+                </a>
+                <a
+                  href={CAREER_AFFILIATE_URL}
+                  className="affiliate-link affiliate-link--career"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="affiliate-link-text">転職を考えている方はこちら</span>
+                </a>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="complete-back">
             <Button variant="secondary" onClick={handleBackToHome}>
