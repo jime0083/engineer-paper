@@ -48,6 +48,14 @@ export function isWithinLength(value, maxLength) {
 }
 
 /**
+ * 行数チェック
+ */
+export function isWithinLines(value, maxLines) {
+  if (!value) return true;
+  return value.split('\n').length <= maxLines;
+}
+
+/**
  * カタカナチェック
  */
 export function isKatakana(value) {
@@ -170,6 +178,13 @@ export function validateWorkHistories(workHistories) {
   const errors = [];
   let hasError = false;
 
+  // 概要・担当範囲・業務内容は任意入力。入力された場合のみ文字数・行数をチェックする
+  const freeTextFields = [
+    { key: 'summary', label: '概要' },
+    { key: 'scope', label: '担当範囲' },
+    { key: 'duties', label: '業務内容' },
+  ];
+
   workHistories.forEach((history, index) => {
     const historyErrors = {};
     if (!isRequired(history.startPeriod)) {
@@ -184,6 +199,16 @@ export function validateWorkHistories(workHistories) {
       historyErrors.projectName = 'プロジェクト名を入力してください';
       hasError = true;
     }
+    freeTextFields.forEach(({ key, label }) => {
+      const value = history[key];
+      if (!isWithinLength(value, 150)) {
+        historyErrors[key] = `${label}は150文字以内で入力してください`;
+        hasError = true;
+      } else if (!isWithinLines(value, 5)) {
+        historyErrors[key] = `${label}は5行以内で入力してください`;
+        hasError = true;
+      }
+    });
     errors[index] = historyErrors;
   });
 

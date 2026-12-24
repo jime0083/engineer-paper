@@ -40,7 +40,10 @@ const initialFormData = {
       endPeriod: { year: '', month: '' },
       isCurrentJob: false,
       projectName: '',
-      description: '',
+      summary: '',
+      scope: '',
+      duties: '',
+      phases: [],
       role: '',
       scale: '',
       languages: '',
@@ -189,7 +192,10 @@ export function FormProvider({ children }) {
       return true;
     }
     // 職務経歴
-    if (workHistories.some(history => history.projectName || history.description)) {
+    if (workHistories.some(history =>
+      history.projectName || history.summary || history.scope || history.duties ||
+      (history.phases && history.phases.length > 0)
+    )) {
       return true;
     }
     // 経歴

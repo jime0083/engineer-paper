@@ -2,6 +2,8 @@
  * ファイル保存・読み込みユーティリティ
  */
 
+import { WORK_PHASES } from '../config/workPhases';
+
 /**
  * データをJSONファイルとしてダウンロード
  */
@@ -114,12 +116,32 @@ export function migrateData(data) {
     }));
   }
 
-  // 職務経歴にidがない場合は付与
+  // 職務経歴にidがない場合は付与。
+  // 旧形式（業務概要＝description のみ）のデータは、文章を業務内容（duties）に移す（requirements.md §4b-1）
   if (migrated.workHistories && Array.isArray(migrated.workHistories)) {
-    migrated.workHistories = migrated.workHistories.map((history, index) => ({
-      ...history,
-      id: history.id || index + 1,
-    }));
+    migrated.workHistories = migrated.workHistories.map((history, index) => {
+      const next = { ...history, id: history.id || index + 1 };
+
+      if (Object.prototype.hasOwnProperty.call(next, 'description')) {
+        if (!next.duties) {
+          next.duties = next.description;
+        }
+        delete next.description;
+      }
+
+      if (next.summary === undefined) next.summary = '';
+      if (next.scope === undefined) next.scope = '';
+      if (next.duties === undefined) next.duties = '';
+
+      // 担当工程: 配列でない、または選択肢にない値は安全に取り除く
+      if (!Array.isArray(next.phases)) {
+        next.phases = [];
+      } else {
+        next.phases = next.phases.filter((phase) => WORK_PHASES.includes(phase));
+      }
+
+      return next;
+    });
   }
 
   return migrated;
