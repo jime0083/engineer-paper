@@ -4,6 +4,28 @@
  */
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
+import { WORK_PHASES } from '../config/workPhases';
+
+/**
+ * 職務経歴テーブルの担当工程列の開始位置（1始まり。F列）と、
+ * 担当工程7列を含めたテーブルの最終列（requirements.md §4b-2）
+ */
+const WORK_PHASE_START_COLUMN = 6;
+const WORK_TABLE_LAST_COLUMN = WORK_PHASE_START_COLUMN + WORK_PHASES.length - 1;
+
+/**
+ * プロジェクト名の行の文字色・背景色
+ * 参考物（ユーザー共有のExcel）から計測した色。書類だけで使用（2026-12-24 ユーザー承認）
+ */
+const PROJECT_NAME_FONT_COLOR = 'FF263FA8';
+const PROJECT_NAME_FILL_COLOR = 'FFE3F1FD';
+
+/** 業務内容セルの折り返しの目安文字数（C列の幅に合わせた概算） */
+const WORK_CONTENT_CHARS_PER_LINE = 22;
+/** 行の高さの計算に使う1行あたりの高さ(pt) */
+const WORK_ROW_LINE_HEIGHT = 14;
+/** 職務経歴データ行の最小高さ(pt) */
+const WORK_ROW_MIN_HEIGHT = 60;
 
 /**
  * 年齢を計算
@@ -186,6 +208,115 @@ function setCellStyle(cell) {
     bottom: { style: 'thin' },
     right: { style: 'thin' },
   };
+}
+
+/**
+ * プロジェクト名の行のスタイルを設定（requirements.md §4b-2）
+ * 表の横幅いっぱいに結合される行。文字は大きめ・太字・#263FA8、背景は #E3F1FD
+ */
+function setProjectNameStyle(cell) {
+  cell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: PROJECT_NAME_FILL_COLOR },
+  };
+  cell.font = { bold: true, size: 13, color: { argb: PROJECT_NAME_FONT_COLOR } };
+  cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+  cell.border = {
+    top: { style: 'thin' },
+    left: { style: 'thin' },
+    bottom: { style: 'thin' },
+    right: { style: 'thin' },
+  };
+}
+
+/**
+ * 担当工程の列見出し（縦書き）のスタイルを設定
+ */
+function setPhaseHeaderStyle(cell) {
+  cell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFE8E8E8' },
+  };
+  cell.font = { bold: true, size: 9 };
+  cell.alignment = {
+    vertical: 'middle',
+    horizontal: 'center',
+    wrapText: true,
+    textRotation: 'vertical',
+  };
+  cell.border = {
+    top: { style: 'thin' },
+    left: { style: 'thin' },
+    bottom: { style: 'thin' },
+    right: { style: 'thin' },
+  };
+}
+
+/**
+ * 担当工程の選択セル（●）のスタイルを設定
+ */
+function setPhaseCellStyle(cell) {
+  cell.font = { size: 10 };
+  cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+  cell.border = {
+    top: { style: 'thin' },
+    left: { style: 'thin' },
+    bottom: { style: 'thin' },
+    right: { style: 'thin' },
+  };
+}
+
+/**
+ * 業務内容セルのテキストを組み立てる（requirements.md §4b-2）
+ * 【概要】【担当範囲】【業務内容】の見出しで区切る。空欄の項目は見出しごと省略する
+ */
+function buildWorkContentText(history) {
+  const sections = [
+    { label: '概要', value: history.summary },
+    { label: '担当範囲', value: history.scope },
+    { label: '業務内容', value: history.duties },
+  ].filter((section) => section.value);
+
+  if (sections.length === 0) return '-';
+
+  return sections.map((section) => `【${section.label}】\n${section.value}`).join('\n\n');
+}
+
+/**
+ * 折り返しを考慮した行数を見積もる
+ */
+function estimateWrappedLineCount(text, charsPerLine) {
+  return text.split('\n').reduce((total, line) => {
+    return total + Math.max(1, Math.ceil(line.length / charsPerLine));
+  }, 0);
+}
+
+/**
+ * 業務内容セルに必要な行数を見積もる（見出し行・セクション間の空行を含む）
+ */
+function estimateWorkContentLineCount(history) {
+  const values = [history.summary, history.scope, history.duties].filter(Boolean);
+  if (values.length === 0) return 1;
+
+  const contentLines = values.reduce(
+    (total, value) => total + 1 + estimateWrappedLineCount(value, WORK_CONTENT_CHARS_PER_LINE),
+    0
+  );
+  // セクション間の空行（joinの"\n\n"の分）
+  return contentLines + (values.length - 1);
+}
+
+/**
+ * 職務経歴データ行の高さを、業務内容の分量に合わせて計算する
+ */
+function calculateWorkRowHeight(history) {
+  const contentLines = estimateWorkContentLineCount(history);
+  const roleLines = 2; // 役割 + 規模
+  const techLines = [history.languages, history.tools].filter(Boolean).length || 1;
+  const lines = Math.max(contentLines, roleLines, techLines);
+  return Math.max(WORK_ROW_MIN_HEIGHT, lines * WORK_ROW_LINE_HEIGHT + 10);
 }
 
 /**
@@ -418,13 +549,14 @@ export async function generateExcelWorkbook(formData) {
   // ========== シート2: 職務経歴 ==========
   const workSheet = workbook.addWorksheet('職務経歴');
 
-  // 列幅を設定（職務経歴用、業務内容を広く）
+  // 列幅を設定（職務経歴用。担当工程7列ぶん、他の列を少し狭くする）
   workSheet.columns = [
-    { width: 14 },  // A: 期間
-    { width: 10 },  // B: 稼働
-    { width: 60 },  // C: 業務内容（広め）
-    { width: 15 },  // D: 役割/規模
-    { width: 30 },  // E: 言語等
+    { width: 12 },  // A: 期間
+    { width: 8 },   // B: 稼働
+    { width: 46 },  // C: 業務内容
+    { width: 13 },  // D: 役割/規模
+    { width: 24 },  // E: 言語等
+    ...WORK_PHASES.map(() => ({ width: 4 })), // F〜L: 担当工程
   ];
 
   const confirmedHistories = workHistories
@@ -438,8 +570,8 @@ export async function generateExcelWorkbook(formData) {
   let workRow = 1;
 
   // タイトル
-  workSheet.mergeCells(`A${workRow}:E${workRow}`);
-  cell = workSheet.getCell(`A${workRow}`);
+  workSheet.mergeCells(workRow, 1, workRow, WORK_TABLE_LAST_COLUMN);
+  cell = workSheet.getCell(workRow, 1);
   cell.value = '職務経歴';
   cell.font = { bold: true, size: 18 };
   cell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -448,50 +580,72 @@ export async function generateExcelWorkbook(formData) {
 
   if (confirmedHistories.length > 0) {
     // ヘッダー
-    cell = workSheet.getCell(`A${workRow}`);
+    cell = workSheet.getCell(workRow, 1);
     cell.value = '期間';
     setHeaderStyle(cell);
-    cell = workSheet.getCell(`B${workRow}`);
+    cell = workSheet.getCell(workRow, 2);
     cell.value = '稼働';
     setHeaderStyle(cell);
-    cell = workSheet.getCell(`C${workRow}`);
+    cell = workSheet.getCell(workRow, 3);
     cell.value = '業務内容';
     setHeaderStyle(cell);
-    cell = workSheet.getCell(`D${workRow}`);
+    cell = workSheet.getCell(workRow, 4);
     cell.value = '役割/規模';
     setHeaderStyle(cell);
-    cell = workSheet.getCell(`E${workRow}`);
+    cell = workSheet.getCell(workRow, 5);
     cell.value = '言語/FW/MW/ツール等';
     setHeaderStyle(cell);
+    WORK_PHASES.forEach((phase, index) => {
+      cell = workSheet.getCell(workRow, WORK_PHASE_START_COLUMN + index);
+      cell.value = phase;
+      setPhaseHeaderStyle(cell);
+    });
+    workSheet.getRow(workRow).height = 70; // 担当工程の縦書き見出しが収まる高さ
     workRow++;
 
     // データ
     confirmedHistories.forEach((history) => {
+      // プロジェクト名の行（表の横幅いっぱいに結合。requirements.md §4b-2）
+      workSheet.mergeCells(workRow, 1, workRow, WORK_TABLE_LAST_COLUMN);
+      cell = workSheet.getCell(workRow, 1);
+      cell.value = history.projectName || '';
+      setProjectNameStyle(cell);
+      workSheet.getRow(workRow).height = 22;
+      workRow++;
+
       const techStack = [history.languages, history.tools].filter(Boolean).join('\n');
 
-      cell = workSheet.getCell(`A${workRow}`);
+      cell = workSheet.getCell(workRow, 1);
       cell.value = formatPeriod(history);
       setCellStyle(cell);
-      cell = workSheet.getCell(`B${workRow}`);
+      cell = workSheet.getCell(workRow, 2);
       cell.value = calculateWorkDuration(history);
       setCellStyle(cell);
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      cell = workSheet.getCell(`C${workRow}`);
-      cell.value = `${history.projectName || ''}\n${history.description || ''}`;
+      cell = workSheet.getCell(workRow, 3);
+      cell.value = buildWorkContentText(history);
       setCellStyle(cell);
-      cell = workSheet.getCell(`D${workRow}`);
+      cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+      cell = workSheet.getCell(workRow, 4);
       cell.value = `${history.role || '-'}\n${history.scale || ''}`;
       setCellStyle(cell);
-      cell = workSheet.getCell(`E${workRow}`);
+      cell = workSheet.getCell(workRow, 5);
       cell.value = techStack || '-';
       setCellStyle(cell);
-      workSheet.getRow(workRow).height = 80;
+
+      WORK_PHASES.forEach((phase, index) => {
+        cell = workSheet.getCell(workRow, WORK_PHASE_START_COLUMN + index);
+        cell.value = history.phases?.includes(phase) ? '●' : '';
+        setPhaseCellStyle(cell);
+      });
+
+      workSheet.getRow(workRow).height = calculateWorkRowHeight(history);
       workRow++;
     });
   } else {
     // 職務経歴がない場合
-    workSheet.mergeCells(`A${workRow}:E${workRow}`);
-    cell = workSheet.getCell(`A${workRow}`);
+    workSheet.mergeCells(workRow, 1, workRow, WORK_TABLE_LAST_COLUMN);
+    cell = workSheet.getCell(workRow, 1);
     cell.value = '職務経歴はありません';
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
   }
