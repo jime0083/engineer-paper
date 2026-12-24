@@ -9,7 +9,12 @@ const PAGE_DESCRIPTION = 'エンジニア向けスキルシートの書き方の
  * 書き方ページ（/guide/）
  * requirements.md §4-2b・§4-3 のとおり、既存の SkillSheetGuide（スキルシートとは／
  * 書き方のコツ／よくある質問）をそのまま流用し、見出し（h1）と作成CTAを追加した
- * 独立の公開ページ。新しい文章は追加しない。
+ * 独立の公開ページ。
+ *
+ * requirements.md §4-2（2026-12-24 追加・problem.txt 問題#32）のとおり、
+ * 「職務経歴の書き方」（docs/content/guide-work-history.md）を「よくある質問」の前に
+ * 表示するため、SkillSheetGuide に showWorkHistoryGuide=true を渡す。
+ * このセクションは /guide/ だけに表示し、入力ステップ下（MainLayout）の表示は変えない。
  *
  * SkillSheetGuide は showTitle=false・withWrapper=false で呼び出し、
  * ①内部の見出し（h2）を省いて本ページの h1 と重複させない
@@ -42,7 +47,7 @@ function GuidePage() {
           </a>
         </div>
 
-        <SkillSheetGuide showTitle={false} withWrapper={false} />
+        <SkillSheetGuide showTitle={false} withWrapper={false} showWorkHistoryGuide />
 
         <div className="guide-page-back">
           <a href={`${process.env.PUBLIC_URL}/`} className="guide-page-back-link">

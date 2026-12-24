@@ -150,6 +150,69 @@
   color: #555555;
 }
 
+/* 職務経歴の書き方（requirements.md §4-2・problem.txt 問題#32） */
+.guide-work-history-subsections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.guide-subsection {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.guide-subsection:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.guide-subsection-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.guide-subsection-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555555;
+}
+
+/* 記入例: 既存の囲み（LegalPage.css .legal-important）と同じトークンを使う */
+.guide-example {
+  background-color: rgba(0, 7, 245, 0.1);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-md);
+  margin-top: var(--spacing-sm);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-text-primary);
+}
+
+.guide-example strong {
+  color: var(--color-primary);
+}
+
+.guide-work-history-list {
+  margin-top: 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555555;
+}
+
+.guide-work-history-list li {
+  margin-bottom: 4px;
+}
+
+.guide-work-history-list li:last-child {
+  margin-bottom: 0;
+}
+
 /* FAQ */
 .guide-faq {
   display: flex;
@@ -244,6 +307,16 @@
   }
 
   .guide-tip-text {
+    font-size: 13px;
+  }
+
+  .guide-subsection-title {
+    font-size: 15px;
+  }
+
+  .guide-subsection-text,
+  .guide-example,
+  .guide-work-history-list {
     font-size: 13px;
   }
 }
