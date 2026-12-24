@@ -118,6 +118,11 @@
 - [ ] 忍者AdMax（https://admax.shinobi.jp/ ）に登録し、広告枠（PC左右・下部用）の広告コードを共有
 - 最終ライン: progress.txt 29.3 開始前
 
+### W6.6 Google Search Console への登録と sitemap の送信（2026-12-24 追加）
+- [ ] Search Console で https://jime0083.github.io/ を登録し、所有権確認用の HTML タグ（meta タグ）を共有する
+- [ ] 所有権の確認（29.1c の公開後）→ sitemap（https://jime0083.github.io/sitemap.xml）を送信 → ページが読み込まれたか（インデックス）を確認して共有
+- 最終ライン: 29.2（再申請）の前
+
 ※ 既存 Work 2.1.3〜2.1.6（AdSense 審査通過・広告ユニット作成）は W6.4 の結果を受けて継続
 
 最終更新: 2026-12-07

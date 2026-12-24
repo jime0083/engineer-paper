@@ -99,6 +99,7 @@
   - sitemap.xml を作成し robots.txt に記載
 - 追加ページ（新しい記事は書かない。2026-12-07 ユーザー決定）
   - 書き方 /guide/: 現行 SkillSheetGuide（スキルシートとは / 書き方のコツ / よくある質問）を独立ページ化＋作成CTA
+    - 2026-12-24 追加（ユーザー承認）: 「職務経歴の書き方」の文章（docs/content/guide-work-history.md。1文字も変えずに使う）を「よくある質問」の前に追加する（problem.txt 問題#32。AdSense 再申請に向けた読み物の追加）
   - 運営者情報 /about/: サービス名「スキルシートメーカー」、運営者「jime0083」、サービス概要（現行コピーを転用）、問い合わせへのリンク
   - 問い合わせ /contact/: 説明1行＋Googleフォームを別タブで開くボタン。フォームURL未設定時はボタンを表示しない
     - フォームURL（2026-12-10 ユーザー共有。ログインなしで開けることを確認済み）: https://docs.google.com/forms/d/e/1FAIpQLSeKL4OqoBMbmy6VhMylu8LiSg5bjbmZNYIoXDniSIyhSRqHyQ/viewform?usp=publish-editor
