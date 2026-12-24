@@ -1,4 +1,5 @@
 import React from 'react';
+import WORK_PHASES from '../../config/workPhases';
 import './SkillSheetTemplate.css';
 
 /**
@@ -18,9 +19,88 @@ const BASIC_INFO_ROW_HEIGHT = 35;
 const SECTION_TITLE_HEIGHT = 35;
 const TABLE_HEADER_HEIGHT = 35;
 const SKILL_ROW_HEIGHT = 35;
-const WORK_HISTORY_ROW_HEIGHT = 180;
 const SELF_PR_BASE_HEIGHT = 50;
 const SELF_PR_LINE_HEIGHT = 15;
+
+// 職務経歴テーブルの列数（期間・稼働・業務内容・役割/規模・言語等の5列 + 担当工程の列数分、requirements.md §4b-2）
+const WORK_HISTORY_TOTAL_COLUMNS = 5 + WORK_PHASES.length;
+
+// 職務経歴テーブルの列幅（px）。担当工程7列を右端に追加する分、他の列をやや狭くしている（requirements.md §4b-2）
+const WORK_HISTORY_COLUMN_WIDTH = {
+  period: 60,
+  duration: 42,
+  role: 58,
+  tech: 108,
+  phase: 20,
+};
+
+// 担当工程は縦書き見出し（1文字ずつ積んだspan）のぶん、職務経歴テーブルのヘッダーだけ
+// 他のテーブルより高くする。最長の工程名（5文字。例: 実装・単体/結合テスト/保守・運用）で
+// 上下に余白を残して文字が欠けないようにした実測の行の高さ（約75px）に安全マージンを足した値
+const WORK_HISTORY_TABLE_HEADER_HEIGHT = 80;
+
+// プロジェクト名の行（横幅いっぱい・大きめ太字）の高さ。
+// プロジェクト名は文字数の上限が無いため、長い場合は折り返しを見積もって行を高くする（安全側に倒す）
+const PROJECT_NAME_ROW_MIN_HEIGHT = 34;
+const PROJECT_NAME_CHARS_PER_LINE = 40;
+const PROJECT_NAME_LINE_HEIGHT = 18; // フォントサイズ13px・line-height1.4相当
+const PROJECT_NAME_V_PADDING = 16; // セルの上下パディング（8px×2）
+
+// 業務内容セル（【概要】【担当範囲】【業務内容】）の折り返し推定に使う値。
+// 実際の文字幅より少なめに見積もることで、行数を少なく見積もって文字が欠けることを防ぐ（安全側に倒す）
+const WORK_CONTENT_CHARS_PER_LINE = 26;
+const WORK_CONTENT_LINE_HEIGHT = 14; // セルのフォントサイズ10px・line-height1.4相当
+const WORK_CONTENT_FIELD_GAP = 4; // 見出しブロック間の余白
+const WORK_CONTENT_CELL_V_PADDING = 16; // セルの上下パディング（8px×2）
+const WORK_HISTORY_DATA_ROW_MIN_HEIGHT = 56; // 業務内容が空のときなどの最小の行の高さ
+
+/**
+ * 業務内容セル用の、空でない項目（概要・担当範囲・業務内容）だけを並び順で返す（requirements.md §4b-2）
+ * 空欄の項目は見出しごと表示しない
+ */
+function buildWorkContentFields(history) {
+  const fields = [
+    { key: 'summary', label: '【概要】', text: history.summary },
+    { key: 'scope', label: '【担当範囲】', text: history.scope },
+    { key: 'duties', label: '【業務内容】', text: history.duties },
+  ];
+  return fields.filter((field) => field.text && field.text.trim().length > 0);
+}
+
+/**
+ * 1項目（見出し＋本文）がセル内で折り返される行数を見積もる
+ */
+function estimateFieldLines(label, text) {
+  const lines = (text || '').split('\n');
+  return lines.reduce((total, line, index) => {
+    const content = index === 0 ? `${label}${line}` : line;
+    return total + Math.max(1, Math.ceil(content.length / WORK_CONTENT_CHARS_PER_LINE));
+  }, 0);
+}
+
+/**
+ * プロジェクト名の行の高さを見積もる（文字数の上限が無いため、折り返しを考慮する）
+ */
+function estimateProjectNameRowHeight(projectName) {
+  const length = (projectName || '').length;
+  const lines = Math.max(1, Math.ceil(length / PROJECT_NAME_CHARS_PER_LINE));
+  return Math.max(PROJECT_NAME_ROW_MIN_HEIGHT, lines * PROJECT_NAME_LINE_HEIGHT + PROJECT_NAME_V_PADDING);
+}
+
+/**
+ * 1プロジェクト分（プロジェクト名の行＋データ行）の高さを見積もる。
+ * プロジェクト名の行とデータ行は1つの単位として扱い、途中でページをまたがせない
+ */
+function estimateWorkHistoryUnitHeight(history) {
+  const fields = buildWorkContentFields(history);
+  const totalLines = fields.reduce((sum, field) => sum + estimateFieldLines(field.label, field.text), 0);
+  const contentInnerHeight = totalLines * WORK_CONTENT_LINE_HEIGHT + fields.length * WORK_CONTENT_FIELD_GAP;
+  const dataRowHeight = Math.max(
+    WORK_HISTORY_DATA_ROW_MIN_HEIGHT,
+    contentInnerHeight + WORK_CONTENT_CELL_V_PADDING
+  );
+  return estimateProjectNameRowHeight(history.projectName) + dataRowHeight;
+}
 
 function SkillSheetTemplate({ formData }) {
   const { profile, address, contact, skills, workHistories, careers, selfPR, creationDate } = formData;
@@ -188,10 +268,11 @@ function SkillSheetTemplate({ formData }) {
     // 5. 職務経歴
     if (confirmedHistories.length > 0) {
       // セクションタイトル + テーブルヘッダー
-      const workHistoryHeaderHeight = SECTION_TITLE_HEIGHT + TABLE_HEADER_HEIGHT;
+      const workHistoryHeaderHeight = SECTION_TITLE_HEIGHT + WORK_HISTORY_TABLE_HEADER_HEIGHT;
+      const firstUnitHeight = estimateWorkHistoryUnitHeight(confirmedHistories[0]);
 
-      // 最初の職務経歴ヘッダーがページに収まるかチェック
-      if (currentPage.usedHeight + workHistoryHeaderHeight + WORK_HISTORY_ROW_HEIGHT > CONTENT_HEIGHT) {
+      // 最初の職務経歴ヘッダー＋1件目（プロジェクト名の行＋データ行）がページに収まるかチェック
+      if (currentPage.usedHeight + workHistoryHeaderHeight + firstUnitHeight > CONTENT_HEIGHT) {
         // 収まらない場合、新しいページから開始
         pages.push(currentPage);
         currentPage = { elements: [], usedHeight: 0 };
@@ -200,23 +281,24 @@ function SkillSheetTemplate({ formData }) {
       // 職務経歴ヘッダーを追加
       addToPage({ type: 'workHistoryHeader' }, workHistoryHeaderHeight);
 
-      // 各プロジェクト
+      // 各プロジェクト（プロジェクト名の行＋データ行を1つの単位として扱い、途中でページをまたがせない）
       for (let i = 0; i < confirmedHistories.length; i++) {
         const history = confirmedHistories[i];
+        const unitHeight = estimateWorkHistoryUnitHeight(history);
 
         // このプロジェクトが現在のページに収まるかチェック
-        if (currentPage.usedHeight + WORK_HISTORY_ROW_HEIGHT > CONTENT_HEIGHT) {
+        if (currentPage.usedHeight + unitHeight > CONTENT_HEIGHT) {
           // 収まらない場合、新しいページを開始
           pages.push(currentPage);
           currentPage = { elements: [], usedHeight: 0 };
 
           // 新しいページにテーブルヘッダーを追加
           currentPage.elements.push({ type: 'workHistoryTableHeader' });
-          currentPage.usedHeight += TABLE_HEADER_HEIGHT;
+          currentPage.usedHeight += WORK_HISTORY_TABLE_HEADER_HEIGHT;
         }
 
         currentPage.elements.push({ type: 'workHistoryRow', data: history });
-        currentPage.usedHeight += WORK_HISTORY_ROW_HEIGHT;
+        currentPage.usedHeight += unitHeight;
       }
     }
 
@@ -337,8 +419,24 @@ function SkillSheetTemplate({ formData }) {
     </>
   );
 
+  // 職務経歴テーブルの列幅（colgroup）。プロジェクト名の行（全列結合）・ヘッダー行・データ行で
+  // 同じ列幅になるよう、どのテーブルでも必ずこのcolgroupを先頭に置く
+  const renderWorkHistoryColGroup = () => (
+    <colgroup>
+      <col style={{ width: `${WORK_HISTORY_COLUMN_WIDTH.period}px` }} />
+      <col style={{ width: `${WORK_HISTORY_COLUMN_WIDTH.duration}px` }} />
+      <col />
+      <col style={{ width: `${WORK_HISTORY_COLUMN_WIDTH.role}px` }} />
+      <col style={{ width: `${WORK_HISTORY_COLUMN_WIDTH.tech}px` }} />
+      {WORK_PHASES.map((phase) => (
+        <col key={phase} style={{ width: `${WORK_HISTORY_COLUMN_WIDTH.phase}px` }} />
+      ))}
+    </colgroup>
+  );
+
   const renderWorkHistoryTableHeader = () => (
     <table className="skillsheet-table skillsheet-work-history">
+      {renderWorkHistoryColGroup()}
       <thead>
         <tr>
           <th>期間</th>
@@ -346,6 +444,13 @@ function SkillSheetTemplate({ formData }) {
           <th>業務内容</th>
           <th>役割/規模</th>
           <th>言語/FW/MW/ツール等</th>
+          {WORK_PHASES.map((phase) => (
+            <th key={phase} className="work-phase-header">
+              {phase.split('').map((char, charIndex) => (
+                <span key={charIndex} className="work-phase-header-char">{char}</span>
+              ))}
+            </th>
+          ))}
         </tr>
       </thead>
     </table>
@@ -353,9 +458,17 @@ function SkillSheetTemplate({ formData }) {
 
   const renderWorkHistoryRow = (history) => {
     const period = formatPeriod(history);
+    const contentFields = buildWorkContentFields(history);
+    const selectedPhases = history.phases || [];
     return (
       <table className="skillsheet-table skillsheet-work-history skillsheet-work-history-row">
+        {renderWorkHistoryColGroup()}
         <tbody>
+          <tr>
+            <td className="project-name-row" colSpan={WORK_HISTORY_TOTAL_COLUMNS}>
+              {history.projectName}
+            </td>
+          </tr>
           <tr>
             <td className="period-cell">
               <span className="period-start">{period.start}</span>
@@ -364,8 +477,12 @@ function SkillSheetTemplate({ formData }) {
             </td>
             <td className="center-cell">{calculateWorkDuration(history)}</td>
             <td className="content-cell">
-              <div className="project-name">{history.projectName}</div>
-              <div className="project-desc">{history.description}</div>
+              {contentFields.map((field) => (
+                <div key={field.key} className="work-content-field">
+                  <span className="work-content-label">{field.label}</span>
+                  <span className="work-content-text">{field.text}</span>
+                </div>
+              ))}
             </td>
             <td className="role-cell">
               <div>{history.role || '-'}</div>
@@ -375,6 +492,11 @@ function SkillSheetTemplate({ formData }) {
               {history.languages && <div>{history.languages}</div>}
               {history.tools && <div>{history.tools}</div>}
             </td>
+            {WORK_PHASES.map((phase) => (
+              <td key={phase} className="phase-cell">
+                {selectedPhases.includes(phase) ? '●' : ''}
+              </td>
+            ))}
           </tr>
         </tbody>
       </table>

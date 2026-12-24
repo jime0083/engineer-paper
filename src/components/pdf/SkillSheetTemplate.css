@@ -195,53 +195,76 @@
 }
 
 /* 職務経歴テーブル */
+/* 列幅は各テーブル（ヘッダー行・プロジェクト名の行・データ行）共通の <colgroup>（JS側）で指定する。
+   業務内容（content-cell）の列だけ幅指定が無く、残り幅を使う */
 .skillsheet-work-history {
   margin-bottom: 0;
-}
-
-.skillsheet-work-history th:nth-child(1),
-.skillsheet-work-history td:nth-child(1) {
-  width: 85px;
-}
-
-.skillsheet-work-history th:nth-child(2),
-.skillsheet-work-history td:nth-child(2) {
-  width: 55px;
-}
-
-.skillsheet-work-history th:nth-child(3),
-.skillsheet-work-history td:nth-child(3) {
-  /* 業務内容 - 残り幅を使用 */
-}
-
-.skillsheet-work-history th:nth-child(4),
-.skillsheet-work-history td:nth-child(4) {
-  width: 70px;
-}
-
-.skillsheet-work-history th:nth-child(5),
-.skillsheet-work-history td:nth-child(5) {
-  width: 130px;
 }
 
 .skillsheet-work-history td {
   vertical-align: middle !important;
 }
 
-/* 職務経歴の各行は固定高さ（300文字/10行制限に基づく） */
+/* 担当工程の縦書き見出し（requirements.md §4b-2）。
+   html2canvas が writing-mode に対応していないため、CSSの縦書きには頼らず、
+   工程名を1文字ずつ span（display:block）で縦に積んで表現する（JS側）。
+   これならブラウザ・html2canvas のどちらでも同じ見た目になる */
+.skillsheet-work-history th.work-phase-header {
+  white-space: nowrap;
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  padding: 5px 1px;
+}
+
+.skillsheet-work-history th.work-phase-header .work-phase-header-char {
+  display: block;
+}
+
+/* 担当工程の「●」セル */
+.skillsheet-work-history .phase-cell {
+  text-align: center;
+  font-size: 11px;
+  padding: 8px 1px;
+}
+
+/* プロジェクト名の行（表の横幅いっぱい・大きめ太字・参考物の色。requirements.md §4b-2） */
+.skillsheet-work-history .project-name-row {
+  background-color: #E3F1FD;
+  color: #263FA8;
+  font-size: 13px;
+  font-weight: bold;
+  vertical-align: middle !important;
+}
+
+/* 業務内容セルの【概要】【担当範囲】【業務内容】の各ブロック */
+.skillsheet-work-history .content-cell {
+  font-size: 10px;
+}
+
+.skillsheet-work-history .content-cell .work-content-field {
+  margin-bottom: 4px;
+}
+
+.skillsheet-work-history .content-cell .work-content-field:last-child {
+  margin-bottom: 0;
+}
+
+.skillsheet-work-history .content-cell .work-content-label {
+  font-weight: bold;
+  margin-right: 2px;
+}
+
+.skillsheet-work-history .content-cell .work-content-text {
+  color: #444;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* プロジェクト単位（プロジェクト名の行＋データ行）は1つのテーブルとして描画し、
+   途中でページをまたがせない（JS側の高さ計算で制御） */
 .skillsheet-work-history-row {
   margin-top: -1px; /* ボーダーの重なりを調整 */
-}
-
-.skillsheet-work-history-row tbody tr {
-  height: 180px;
-  max-height: 180px;
-}
-
-.skillsheet-work-history-row tbody tr td {
-  height: 180px;
-  max-height: 180px;
-  overflow: hidden;
 }
 
 .skillsheet-work-history .period-cell {
@@ -264,22 +287,6 @@
 .skillsheet-work-history .center-cell {
   font-size: 10px;
   text-align: center;
-}
-
-.skillsheet-work-history .content-cell {
-  font-size: 10px;
-}
-
-.skillsheet-work-history .content-cell .project-name {
-  font-weight: bold;
-  margin-bottom: 3px;
-  font-size: 11px;
-}
-
-.skillsheet-work-history .content-cell .project-desc {
-  color: #444;
-  white-space: pre-wrap;
-  word-wrap: break-word;
 }
 
 .skillsheet-work-history .role-cell {
