@@ -14,9 +14,35 @@ import {
   BorderStyle,
   ShadingType,
   TableLayoutType,
+  TextDirection,
+  VerticalAlign,
   Packer,
 } from 'docx';
 import { saveAs } from 'file-saver';
+import { WORK_PHASES } from '../config/workPhases';
+
+/**
+ * 職務経歴：プロジェクト名の行の色（requirements.md §4b-2）。
+ * ユーザー共有のExcelスクリーンショットから計測した色。書類だけで使い、サイトの画面には使わない。
+ */
+const PROJECT_NAME_TEXT_COLOR = '263FA8';
+const PROJECT_NAME_BG_COLOR = 'E3F1FD';
+
+/** 業務内容セルの見出し（空欄の項目は見出しごと表示しない） */
+const DUTY_SECTIONS = [
+  { key: 'summary', label: '概要' },
+  { key: 'scope', label: '担当範囲' },
+  { key: 'duties', label: '業務内容' },
+];
+
+/** 職務経歴テーブルの列幅（割合）。担当工程7列ぶん、他の列を少し狭くしている */
+const WORK_HISTORY_MAIN_COLUMN_PERCENTS = [12, 8, 27, 12, 20];
+const WORK_HISTORY_PHASE_COLUMN_PERCENT = 3;
+const WORK_HISTORY_COLUMN_PERCENTS = [
+  ...WORK_HISTORY_MAIN_COLUMN_PERCENTS,
+  ...WORK_PHASES.map(() => WORK_HISTORY_PHASE_COLUMN_PERCENT),
+];
+const WORK_HISTORY_TOTAL_COLUMNS = WORK_HISTORY_COLUMN_PERCENTS.length;
 
 /**
  * ページ本文の横幅（twips）。A4(11906) - 左右マージン(各1440) = 9026。
@@ -372,6 +398,95 @@ function createSkillsTable(skills) {
 }
 
 /**
+ * プロジェクト名の行（表の横幅いっぱいに結合・大きめ太字・#263FA8・背景 #E3F1FD）
+ */
+function createProjectNameRow(projectName) {
+  return new TableRow({
+    children: [
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: projectName || '-',
+                bold: true,
+                size: 24,
+                color: PROJECT_NAME_TEXT_COLOR,
+              }),
+            ],
+          }),
+        ],
+        columnSpan: WORK_HISTORY_TOTAL_COLUMNS,
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        shading: { fill: PROJECT_NAME_BG_COLOR },
+        borders: tableBorders,
+      }),
+    ],
+  });
+}
+
+/**
+ * 業務内容セルの中身を作成。
+ * 「【概要】」「【担当範囲】」「【業務内容】」の見出しで区切り、空欄の項目は見出しごと表示しない。
+ */
+function createDutyCellParagraphs(history) {
+  const sections = DUTY_SECTIONS.filter((section) => (history[section.key] || '').trim());
+
+  if (sections.length === 0) {
+    return [new Paragraph({ children: [new TextRun({ text: '-', size: 18 })] })];
+  }
+
+  const paragraphs = [];
+  sections.forEach((section, index) => {
+    paragraphs.push(
+      new Paragraph({
+        children: [new TextRun({ text: `【${section.label}】`, bold: true, size: 18 })],
+        spacing: index > 0 ? { before: 120 } : undefined,
+      })
+    );
+    paragraphs.push(...createParagraphsWithBreaks(history[section.key], { size: 18 }));
+  });
+
+  return paragraphs;
+}
+
+/**
+ * 担当工程の見出しセル（列見出しを縦書きに）
+ */
+function createPhaseHeaderCell(phaseName, width) {
+  return new TableCell({
+    children: [
+      new Paragraph({
+        children: [new TextRun({ text: phaseName, bold: true, size: 14 })],
+        alignment: AlignmentType.CENTER,
+      }),
+    ],
+    width: { size: width, type: WidthType.PERCENTAGE },
+    shading: { fill: 'E8E8E8' },
+    borders: tableBorders,
+    textDirection: TextDirection.TOP_TO_BOTTOM_RIGHT_TO_LEFT,
+    verticalAlign: VerticalAlign.CENTER,
+  });
+}
+
+/**
+ * 担当工程のデータセル（選択した工程に「●」を付ける）
+ */
+function createPhaseDataCell(isSelected, width) {
+  return new TableCell({
+    children: [
+      new Paragraph({
+        children: [new TextRun({ text: isSelected ? '●' : '', size: 18 })],
+        alignment: AlignmentType.CENTER,
+      }),
+    ],
+    width: { size: width, type: WidthType.PERCENTAGE },
+    borders: tableBorders,
+    verticalAlign: VerticalAlign.CENTER,
+  });
+}
+
+/**
  * 職務経歴テーブルを作成
  */
 function createWorkHistoryTable(workHistories) {
@@ -385,34 +500,30 @@ function createWorkHistoryTable(workHistories) {
 
   if (confirmedHistories.length === 0) return null;
 
+  const [periodPct, workPct, dutyPct, rolePct, techPct] = WORK_HISTORY_MAIN_COLUMN_PERCENTS;
+
   const headerRow = new TableRow({
     children: [
-      createHeaderCell('期間', 15),
-      createHeaderCell('稼働', 10),
-      createHeaderCell('業務内容', 35),
-      createHeaderCell('役割/規模', 15),
-      createHeaderCell('言語/FW/MW/ツール等', 25),
+      createHeaderCell('期間', periodPct),
+      createHeaderCell('稼働', workPct),
+      createHeaderCell('業務内容', dutyPct),
+      createHeaderCell('役割/規模', rolePct),
+      createHeaderCell('言語/FW/MW/ツール等', techPct),
+      ...WORK_PHASES.map((phase) => createPhaseHeaderCell(phase, WORK_HISTORY_PHASE_COLUMN_PERCENT)),
     ],
   });
 
-  const dataRows = confirmedHistories.map((history) => {
+  const dataRows = confirmedHistories.flatMap((history) => {
     const techStack = [history.languages, history.tools].filter(Boolean).join('\n');
+    const selectedPhases = Array.isArray(history.phases) ? history.phases : [];
 
-    // 業務内容のParagraphを作成（改行対応）
-    const descriptionParagraphs = [
-      new Paragraph({
-        children: [new TextRun({ text: history.projectName || '', bold: true, size: 20 })],
-      }),
-      ...createParagraphsWithBreaks(history.description, { size: 18 }),
-    ];
-
-    return new TableRow({
+    const dataRow = new TableRow({
       children: [
-        createCell(formatPeriod(history), 15),
-        createCell(calculateWorkDuration(history), 10, { alignment: AlignmentType.CENTER }),
+        createCell(formatPeriod(history), periodPct),
+        createCell(calculateWorkDuration(history), workPct, { alignment: AlignmentType.CENTER }),
         new TableCell({
-          children: descriptionParagraphs,
-          width: { size: 35, type: WidthType.PERCENTAGE },
+          children: createDutyCellParagraphs(history),
+          width: { size: dutyPct, type: WidthType.PERCENTAGE },
           borders: tableBorders,
         }),
         new TableCell({
@@ -424,17 +535,22 @@ function createWorkHistoryTable(workHistories) {
               children: createTextRunsWithBreaks(history.scale, { size: 18 }),
             }),
           ],
-          width: { size: 15, type: WidthType.PERCENTAGE },
+          width: { size: rolePct, type: WidthType.PERCENTAGE },
           borders: tableBorders,
         }),
-        createCell(techStack, 25),
+        createCell(techStack, techPct),
+        ...WORK_PHASES.map((phase) =>
+          createPhaseDataCell(selectedPhases.includes(phase), WORK_HISTORY_PHASE_COLUMN_PERCENT)
+        ),
       ],
     });
+
+    return [createProjectNameRow(history.projectName), dataRow];
   });
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
-    columnWidths: colWidths([15, 10, 35, 15, 25]),
+    columnWidths: colWidths(WORK_HISTORY_COLUMN_PERCENTS),
     layout: TableLayoutType.FIXED,
     rows: [headerRow, ...dataRows],
   });
