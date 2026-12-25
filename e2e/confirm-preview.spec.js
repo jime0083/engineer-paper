@@ -2,12 +2,13 @@
 const { test, expect } = require('./fixtures');
 
 /**
- * 確認画面（#/step/9）の職務経歴表示の E2E。
- * progress.txt 30.3 / requirements.md §4b-1 対応。
+ * 確認画面（#/step/9）の並びと職務経歴の一覧廃止の E2E。
+ * progress.txt 32.1 / requirements.md §4b-1（2026-12-25 更新）対応。
+ * problem.txt 変更#37: 職務経歴の一覧は廃止し、並びを
+ * 「説明文 → PDFプレビューの枠 → 氏名・件数のまとめ → ボタン」にする。
  *
- * 入力画面（30.2）は並行作業中のため、画面からの入力には頼らず、
- * トップページの「ファイル読み込み」機能で保存済みJSON（新形式）を読み込んでから
- * 確認画面へ遷移して表示内容を確認する。
+ * 入力画面には頼らず、トップページの「ファイル読み込み」機能で
+ * 保存済みJSON（新形式・職務経歴3件）を読み込んでから確認画面へ遷移して表示内容を確認する。
  */
 
 const FIXTURE_DATA = {
@@ -56,6 +57,21 @@ const FIXTURE_DATA = {
       languages: '',
       tools: '',
     },
+    {
+      id: 3,
+      startPeriod: { year: '2020', month: '4' },
+      endPeriod: { year: '2021', month: '3' },
+      isCurrentJob: false,
+      projectName: '基幹システム保守',
+      summary: '基幹システムの保守運用',
+      scope: '保守・運用全般',
+      duties: '障害対応・改修対応',
+      phases: ['保守・運用'],
+      role: 'PG',
+      scale: '3名',
+      languages: 'COBOL',
+      tools: '',
+    },
   ],
   careers: [],
   selfPR: { selfPR: '' },
@@ -88,33 +104,64 @@ async function loadFixtureAndGoToConfirm(page) {
   await expect(page.getByRole('heading', { name: '確認' })).toBeVisible();
 }
 
-test.describe('確認画面の職務経歴表示（新項目）', () => {
-  test('概要・担当範囲・業務内容・担当工程が表示され、旧「業務概要」の表示が残っていない', async ({ page }) => {
+test.describe('確認画面の並びと職務経歴の一覧廃止', () => {
+  test('説明文 → PDFプレビューの枠 → 氏名・件数のまとめ → ボタンの順で表示される', async ({ page }) => {
     await loadFixtureAndGoToConfirm(page);
 
-    const items = page.locator('.confirm-workhistory-item');
-    const firstItem = items.filter({ hasText: 'ECサイトリニューアル' });
-    const secondItem = items.filter({ hasText: '社内ツール開発' });
+    const section = page.locator('.confirm-section');
+    const classNames = await section.evaluate((el) =>
+      Array.from(el.children).map((child) => child.className)
+    );
 
-    await expect(firstItem.getByText('概要', { exact: true })).toBeVisible();
-    await expect(firstItem.getByText('ECサイトの刷新プロジェクト')).toBeVisible();
-    await expect(firstItem.getByText('担当範囲', { exact: true })).toBeVisible();
-    await expect(firstItem.getByText('要件定義から結合テストまで')).toBeVisible();
-    await expect(firstItem.getByText('業務内容', { exact: true })).toBeVisible();
-    await expect(firstItem.getByText('API設計・実装を担当')).toBeVisible();
-    await expect(firstItem.getByText('担当工程', { exact: true })).toBeVisible();
-    await expect(firstItem.getByText('要件定義／実装・単体')).toBeVisible();
+    expect(classNames).toEqual([
+      'guide-text',
+      'confirm-preview-area',
+      'confirm-summary',
+      'confirm-actions',
+    ]);
 
-    // 空欄の項目は「-」で自然に表示される（2件目: 社内ツール開発）
-    await expect(secondItem).toBeVisible();
-    const emptyValues = secondItem.locator('.confirm-workhistory-field-value');
-    await expect(emptyValues).toHaveCount(4);
-    for (let i = 0; i < 4; i += 1) {
-      await expect(emptyValues.nth(i)).toHaveText('-');
-    }
+    // 説明文が先頭であること
+    await expect(section.locator(':scope > :nth-child(1)')).toHaveText(
+      /入力内容を確認してください/
+    );
+  });
 
-    // 旧「業務概要」というラベルの表示は残っていない
-    await expect(page.getByText('業務概要', { exact: true })).toHaveCount(0);
+  test('職務経歴の一覧（見出し・項目）が表示されない', async ({ page }) => {
+    await loadFixtureAndGoToConfirm(page);
+
+    await expect(page.getByRole('heading', { name: '職務経歴' })).toHaveCount(0);
+    await expect(page.locator('.confirm-workhistory-list')).toHaveCount(0);
+    await expect(page.getByText('ECサイトの刷新プロジェクト')).toHaveCount(0);
+    await expect(page.getByText('要件定義から結合テストまで')).toHaveCount(0);
+    await expect(page.getByText('API設計・実装を担当')).toHaveCount(0);
+  });
+
+  test('氏名・件数のまとめとボタンが引き続き動く（プレビュー表示・入力画面に戻る）', async ({ page }) => {
+    await loadFixtureAndGoToConfirm(page);
+
+    await expect(page.getByText('氏名', { exact: true })).toBeVisible();
+    await expect(page.getByText('山田 太郎')).toBeVisible();
+    await expect(page.getByText('職務経歴数', { exact: true })).toBeVisible();
+    await expect(page.getByText('3件')).toBeVisible();
+
+    await page.getByRole('button', { name: 'プレビューを表示' }).click();
+    await page.waitForURL(/#\/preview$/);
+
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: '確認' })).toBeVisible();
+
+    await page.getByRole('button', { name: '入力画面に戻る' }).click();
+    await page.waitForURL(/#\/step\/1$/);
+
+    await page.evaluate(() => {
+      window.location.hash = '#/step/9';
+    });
+    await expect(page.getByRole('heading', { name: '確認' })).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'データを保存' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.json$/);
   });
 
   test('375px で横スクロールが発生しない', async ({ page }, testInfo) => {
