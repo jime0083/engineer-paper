@@ -68,14 +68,17 @@ function buildWorkContentFields(history) {
 }
 
 /**
- * 1項目（見出し＋本文）がセル内で折り返される行数を見積もる
+ * 1項目（見出し＋本文）がセル内で折り返される行数を見積もる。
+ * 見出しのあとで改行し、本文は次の行から表示する（requirements.md §4b-2）ため、
+ * 見出し自体の1行＋本文の折り返し行数を返す（見出しは「【概要】」等の短い固定文言のため、
+ * 見出し自体の折り返しは考慮しない）
  */
-function estimateFieldLines(label, text) {
-  const lines = (text || '').split('\n');
-  return lines.reduce((total, line, index) => {
-    const content = index === 0 ? `${label}${line}` : line;
-    return total + Math.max(1, Math.ceil(content.length / WORK_CONTENT_CHARS_PER_LINE));
+function estimateFieldLines(text) {
+  const HEADING_LINE_COUNT = 1;
+  const textLines = (text || '').split('\n').reduce((total, line) => {
+    return total + Math.max(1, Math.ceil(line.length / WORK_CONTENT_CHARS_PER_LINE));
   }, 0);
+  return HEADING_LINE_COUNT + textLines;
 }
 
 /**
@@ -93,7 +96,7 @@ function estimateProjectNameRowHeight(projectName) {
  */
 function estimateWorkHistoryUnitHeight(history) {
   const fields = buildWorkContentFields(history);
-  const totalLines = fields.reduce((sum, field) => sum + estimateFieldLines(field.label, field.text), 0);
+  const totalLines = fields.reduce((sum, field) => sum + estimateFieldLines(field.text), 0);
   const contentInnerHeight = totalLines * WORK_CONTENT_LINE_HEIGHT + fields.length * WORK_CONTENT_FIELD_GAP;
   const dataRowHeight = Math.max(
     WORK_HISTORY_DATA_ROW_MIN_HEIGHT,

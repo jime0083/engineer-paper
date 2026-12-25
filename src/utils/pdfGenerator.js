@@ -41,6 +41,40 @@ function applyPdfHeadingLift(element) {
   };
 }
 
+/**
+ * PDF出力時のみ、プロジェクト名の行（.project-name-row）の文字の上下の余白を揃える
+ * （problem.txt 変更#36）。
+ * - プレビュー（画面表示）は変更せず、html2canvasでキャプチャする瞬間だけスタイルを適用し、
+ *   キャプチャ後に元へ戻す（問題#11のapplyPdfHeadingLiftと同じ方式）。
+ * - 原因は問題#11と同じ性質で、html2canvasとブラウザでline-heightの余白(leading)配分が異なり、
+ *   文字が帯の下寄りに描画されること。
+ * - 上下の合計（8px+8px=16px）は変えず配分だけを変える。合計を変えると、キャプチャ中だけ行の
+ *   高さが変わり、同じページ内の後続行の位置が測定基準（キャプチャ前のDOM座標）とずれてしまうため。
+ * - ダウンロードしたPDFを実際に画像化（pdftoppm 300dpi）して余白を計測し、padding-top を
+ *   8px→1px、padding-bottom を 8px→15px にすると、漢字・カタカナ・英数字が混じった複数の
+ *   プロジェクト名（1行・折り返しの複数行とも）・複数ページのいずれでも、文字の上下の余白の差が
+ *   2px以内になることを確認した（左右6pxは不変）。
+ * @param {HTMLElement} element
+ * @returns {() => void} 元に戻す関数
+ */
+function applyPdfProjectNameLift(element) {
+  const rows = element.querySelectorAll('.project-name-row');
+  const saved = [];
+  rows.forEach((el) => {
+    saved.push({ el, padding: el.style.getPropertyValue('padding'), priority: el.style.getPropertyPriority('padding') });
+    el.style.setProperty('padding', '1px 6px 15px 6px', 'important');
+  });
+  return () => {
+    saved.forEach(({ el, padding, priority }) => {
+      if (padding) {
+        el.style.setProperty('padding', padding, priority);
+      } else {
+        el.style.removeProperty('padding');
+      }
+    });
+  };
+}
+
 export async function generatePdfFromElement(element) {
   // A4サイズの設定（mm）
   const a4Width = 210;
@@ -58,6 +92,8 @@ export async function generatePdfFromElement(element) {
 
   // PDF出力時のみ、見出し文字を10px上へ（プレビューは変更しない）
   const revertHeadingLift = applyPdfHeadingLift(element);
+  // PDF出力時のみ、プロジェクト名の行の文字の上下の余白を揃える（プレビューは変更しない）
+  const revertProjectNameLift = applyPdfProjectNameLift(element);
 
   try {
   // 各ページ要素を取得
@@ -116,8 +152,9 @@ export async function generatePdfFromElement(element) {
 
     return pdf;
   } finally {
-    // キャプチャ後、見出しのスタイルを元へ戻す（プレビュー表示を変更しない）
+    // キャプチャ後、見出し・プロジェクト名の行のスタイルを元へ戻す（プレビュー表示を変更しない）
     revertHeadingLift();
+    revertProjectNameLift();
   }
 }
 

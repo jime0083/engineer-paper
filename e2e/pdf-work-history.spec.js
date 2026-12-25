@@ -27,14 +27,20 @@ const { test, expect } = require('./fixtures');
  */
 const WORK_PHASES = ['要件定義', '基本設計', '詳細設計', '実装・単体', '結合テスト', '総合テスト', '保守・運用'];
 
-// 150文字・5行ちょうどの本文を作る（各行30文字×5行）
-function makeMaxLengthText(char) {
-  return Array.from({ length: 5 }, () => char.repeat(30)).join('\n');
+// 概要・担当範囲は60文字、業務内容は200文字がちょうど上限（requirements.md §4b-1/§4b-2・
+// problem.txt 変更#36。progress.txt 31.1 で150文字・5行から変更）。
+// 改行を入れない1本の文字列が、PDFの折り返し行数の見積もり（SkillSheetTemplate.js の
+// WORK_CONTENT_CHARS_PER_LINE=26文字/行）にとって最も厳しい（改行で区切るより見積もり行数が増えるため）
+function makeMaxLengthText(char, length) {
+  return char.repeat(length);
 }
 
 function buildWorkHistory(index) {
   const isEmptySummary = index === 2; // 1件だけ概要を空にして「見出しごと非表示」を確認する
   const isLongProjectName = index === 4; // 1件だけプロジェクト名を長くして折り返しを確認する
+  // 1件だけ半角英数字混じり・1行におさまるプロジェクト名にする（problem.txt 変更#36の余白検査で
+  // 「漢字・カタカナ・英数字が混じった」プロジェクト名を検証するため）
+  const isEnglishMixedProjectName = index === 1;
 
   return {
     id: index + 1,
@@ -42,11 +48,13 @@ function buildWorkHistory(index) {
     endPeriod: { year: String(2016 + index), month: '3' },
     isCurrentJob: false,
     projectName: isLongProjectName
-      ? `長いプロジェクト名のケース${'テスト'.repeat(10)}プロジェクト${index + 1}`
-      : `検証用プロジェクト${index + 1}`,
-    summary: isEmptySummary ? '' : makeMaxLengthText('あ'),
-    scope: makeMaxLengthText('い'),
-    duties: makeMaxLengthText('う'),
+      ? `長いプロジェクト名のケースAPI-Gateway移行${'テスト'.repeat(38)}プロジェクト${index + 1}` // 半角英数字入り・折り返す
+      : isEnglishMixedProjectName
+        ? 'ECサイト刷新 API-Gateway 2025' // 半角英数字入り・1行におさまる
+        : `検証用プロジェクト${index + 1}`,
+    summary: isEmptySummary ? '' : makeMaxLengthText('あ', 60),
+    scope: makeMaxLengthText('い', 60),
+    duties: makeMaxLengthText('う', 200),
     phases: [WORK_PHASES[index % WORK_PHASES.length], WORK_PHASES[(index + 3) % WORK_PHASES.length]],
     role: 'PG',
     scale: '5名',
@@ -189,6 +197,20 @@ test.describe('スキルシートPDF 職務経歴（§4b-2）', () => {
     await expect(filledRow.getByText('【概要】')).toHaveCount(1);
     await expect(filledRow.getByText('【担当範囲】')).toHaveCount(1);
     await expect(filledRow.getByText('【業務内容】')).toHaveCount(1);
+
+    // 見出し（【概要】等）のあとで改行し、本文は次の行から表示する（requirements.md §4b-2・
+    // problem.txt 変更#36。Word・Excelはすでに改行済みのため、PDFもそろえた）。
+    // 見出しの下端が本文の上端以下（同じ行に並んでいない）ことを、実際の表示位置（boundingBox）で確認する
+    const workContentFields = filledRow.locator('.work-content-field');
+    await expect(workContentFields).toHaveCount(3); // 概要・担当範囲・業務内容の3項目がすべて入力済み
+    for (let i = 0; i < 3; i++) {
+      const field = workContentFields.nth(i);
+      const labelBox = await field.locator('.work-content-label').boundingBox();
+      const textBox = await field.locator('.work-content-text').boundingBox();
+      expect(labelBox).not.toBeNull();
+      expect(textBox).not.toBeNull();
+      expect(textBox.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height - 1);
+    }
 
     // 担当工程: 7列・縦書きの見出し（1文字ずつ縦に積んだspan。problem.txt 問題#35）・選んだ工程に●
     // （職務経歴が複数ページにまたがる場合、ページごとにテーブルヘッダーが続きとして再掲されるため、
@@ -455,5 +477,173 @@ test.describe('スキルシートPDF 職務経歴（§4b-2）', () => {
     // ②縦方向の文字欠け: 上下に十分な余白があれば約0.21以下（実測）。余白が無い状態に戻すと
     //   約0.3〜0.45に達する。安全マージンとして0.3を閾値にする
     expect(worstBottomDarkRatio).toBeLessThan(0.3);
+  });
+
+  test('ダウンロードした本物のPDFで、プロジェクト名の行の文字の上下の余白が等しい（problem.txt 変更#36）', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'PC-1440', 'レイアウト検証はPC幅のみで行う');
+
+    await loadFixtureAndGoToComplete(page);
+
+    // PDF生成に使う非表示テンプレートから、ダウンロード前に各プロジェクト名の行のDOM矩形（ページ内相対座標）を取得する。
+    // 5件のうち1件（index4）は長い（折り返す）プロジェクト名で、1行・複数行の両方を検査する
+    const pageRows = await page.evaluate(() => {
+      const templateRoot = document.querySelector('.pdf-template-hidden');
+      const pages = Array.from(templateRoot.querySelectorAll('.skillsheet-page'));
+      return pages.map((pageEl) => {
+        const pageRect = pageEl.getBoundingClientRect();
+        const rows = Array.from(pageEl.querySelectorAll('.project-name-row'));
+        return {
+          pageWidth: pageRect.width,
+          pageHeight: pageRect.height,
+          rows: rows.map((r) => {
+            const rr = r.getBoundingClientRect();
+            return {
+              top: rr.top - pageRect.top,
+              bottom: rr.bottom - pageRect.top,
+              left: rr.left - pageRect.left,
+              right: rr.right - pageRect.left,
+              text: r.textContent,
+            };
+          }),
+        };
+      });
+    });
+    const totalRows = pageRows.reduce((sum, p) => sum + p.rows.length, 0);
+    expect(totalRows).toBe(5); // 漢字・カタカナ・英数字が混じったプロジェクト名5件（うち1件は複数行）
+
+    // 「長いプロジェクト名」が実際に2行に折り返っていることを確認する（単なるコメント上の想定で
+    // 終わらせず、他の1行の行の高さと比べて明らかに高い＝複数行であることをDOMの実測で裏付ける）
+    const allRows = pageRows.flatMap((p) => p.rows);
+    const longRow = allRows.find((r) => r.text.includes('長いプロジェクト名'));
+    const singleLineHeights = allRows.filter((r) => r !== longRow).map((r) => r.bottom - r.top);
+    const longRowHeight = longRow.bottom - longRow.top;
+    expect(Math.min(...singleLineHeights)).toBeGreaterThan(0);
+    expect(longRowHeight).toBeGreaterThan(Math.max(...singleLineHeights) * 1.5);
+
+    // 実際に「PDFでダウンロード」を実行し、本物のPDFファイルを取得する
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'PDFでダウンロード' }).click(),
+    ]);
+    const pdfPath = testInfo.outputPath('work-history-project-name.pdf');
+    await download.saveAs(pdfPath);
+
+    // 生成されたPDFの全ページを画像化する（poppler-utilsのpdftoppm。300dpi）
+    const pngPrefix = testInfo.outputPath('work-history-project-name-page');
+    try {
+      execFileSync('pdftoppm', ['-png', '-r', '300', pdfPath, pngPrefix]);
+    } catch (e) {
+      throw new Error(
+        'pdftoppm（poppler-utils）が見つかりません。生成したPDFの見た目を検証するために必要です。' +
+        ' macOSでは `brew install poppler` でインストールしてください。元のエラー: ' + e.message
+      );
+    }
+
+    // src/utils/pdfGenerator.js の定数（A4・余白10mm・本文190mm×277mm、html2canvasのscale:2）から、
+    // DOM上の行矩形をPDF画像（pdftoppmの-r 300=300dpi）のピクセル座標に変換する（他テストと同じ方式）
+    const A4_MARGIN_MM = 10;
+    const CONTENT_WIDTH_MM = 210 - A4_MARGIN_MM * 2;
+    const CONTENT_HEIGHT_MM = 297 - A4_MARGIN_MM * 2;
+    const HTML2CANVAS_SCALE = 2;
+    const DPI = 300;
+    const PX_PER_MM = DPI / 25.4;
+    const offsetPx = A4_MARGIN_MM * PX_PER_MM;
+    const contentWidthPx = CONTENT_WIDTH_MM * PX_PER_MM;
+    const contentHeightPx = CONTENT_HEIGHT_MM * PX_PER_MM;
+
+    const imageBrowser = await chromium.launch();
+    const imagePage = await imageBrowser.newPage();
+
+    const measurements = [];
+    for (let p = 0; p < pageRows.length; p++) {
+      const pngPath = `${pngPrefix}-${p + 1}.png`;
+      const { pageWidth, pageHeight, rows } = pageRows[p];
+      if (rows.length === 0) continue;
+
+      const canvasWidth = pageWidth * HTML2CANVAS_SCALE;
+      const canvasHeight = pageHeight * HTML2CANVAS_SCALE;
+      const scaleX = contentWidthPx / canvasWidth;
+      const scaleY = contentHeightPx / canvasHeight;
+      const toPdfX = (cssX) => cssX * HTML2CANVAS_SCALE * scaleX + offsetPx;
+      const toPdfY = (cssY) => cssY * HTML2CANVAS_SCALE * scaleY + offsetPx;
+
+      await imagePage.goto(`file://${pngPath}`);
+      for (const row of rows) {
+        const outerTop = Math.round(toPdfY(row.top));
+        const outerBottom = Math.round(toPdfY(row.bottom));
+        const left = Math.round(toPdfX(row.left)) + 10;
+        const right = Math.round(toPdfX(row.right)) - 10;
+
+        // 帯の内側（背景色#E3F1FD。罫線の外側）の上端・下端を探してから、その内側で文字の
+        // 暗いピクセルの上端・下端を探す（罫線そのものを文字や余白の境界と誤検知しないため）
+        const margins = await imagePage.evaluate(({ outerTop, outerBottom, left, right }) => {
+          const img = document.querySelector('img');
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+
+          const BG = [227, 241, 253]; // #E3F1FD
+          function luminance(r, g, b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
+          function isBg(r, g, b) {
+            return Math.abs(r - BG[0]) < 6 && Math.abs(g - BG[1]) < 6 && Math.abs(b - BG[2]) < 6;
+          }
+          function rowBgRatio(y) {
+            const data = ctx.getImageData(left, y, right - left, 1).data;
+            let bgCount = 0;
+            const n = right - left;
+            for (let i = 0; i < n; i++) {
+              if (isBg(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])) bgCount++;
+            }
+            return bgCount / n;
+          }
+          let innerTop = outerTop;
+          for (let y = outerTop; y < outerTop + 30; y++) {
+            if (rowBgRatio(y) > 0.5 && rowBgRatio(y + 1) > 0.5) { innerTop = y; break; }
+          }
+          let innerBottom = outerBottom;
+          for (let y = outerBottom; y > outerBottom - 30; y--) {
+            if (rowBgRatio(y) > 0.5 && rowBgRatio(y - 1) > 0.5) { innerBottom = y; break; }
+          }
+
+          // 文字の暗いピクセル（行の横幅のうち一定割合以上が暗い行だけを「文字がある行」とみなし、
+          // アンチエイリアスの単発ノイズを除外する）
+          function rowHasInk(y) {
+            const data = ctx.getImageData(left, y, right - left, 1).data;
+            let darkCount = 0;
+            const n = right - left;
+            for (let i = 0; i < n; i++) {
+              if (luminance(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) < 160) darkCount++;
+            }
+            return darkCount / n > 0.01;
+          }
+          let firstInk = null;
+          let lastInk = null;
+          for (let y = innerTop; y <= innerBottom; y++) {
+            if (rowHasInk(y)) {
+              if (firstInk === null) firstInk = y;
+              lastInk = y;
+            }
+          }
+          return { innerTop, innerBottom, firstInk, lastInk };
+        }, { outerTop, outerBottom, left, right });
+
+        expect(margins.firstInk, `文字が検出できない: ${row.text}`).not.toBeNull();
+        const topMargin = margins.firstInk - margins.innerTop;
+        const bottomMargin = margins.innerBottom - margins.lastInk;
+        measurements.push({ text: row.text, topMargin, bottomMargin, diff: Math.abs(topMargin - bottomMargin) });
+      }
+    }
+    await imageBrowser.close();
+
+    expect(measurements.length).toBe(5);
+    // 証跡として測定結果を残す
+    testInfo.annotations.push({ type: 'project-name-row-margins', description: JSON.stringify(measurements) });
+
+    // 文字の上下の余白の差は、どのプロジェクト名（1行・複数行とも）でも300dpi換算で2px以内
+    for (const m of measurements) {
+      expect(m.diff, `${m.text}: topMargin=${m.topMargin} bottomMargin=${m.bottomMargin}`).toBeLessThanOrEqual(2);
+    }
   });
 });

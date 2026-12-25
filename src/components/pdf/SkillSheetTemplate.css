@@ -250,12 +250,15 @@
   margin-bottom: 0;
 }
 
+/* 見出し（【概要】等）のあとで改行し、本文を次の行から表示する
+   （requirements.md §4b-2。Word・Excelはすでに改行済みのため、PDFもそろえた。problem.txt 変更#36） */
 .skillsheet-work-history .content-cell .work-content-label {
   font-weight: bold;
-  margin-right: 2px;
+  display: block;
 }
 
 .skillsheet-work-history .content-cell .work-content-text {
+  display: block;
   color: #444;
   white-space: pre-wrap;
   word-wrap: break-word;
